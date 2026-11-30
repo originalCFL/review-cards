@@ -86,6 +86,10 @@ td.no,.node.no{background:var(--badbg)}td.no input,.node.no input{border-color:v
 .drow input{flex:1;font:inherit;font-size:16px;padding:8px 10px;border:1.5px dashed var(--mut);border-radius:8px;background:light-dark(#fffbe8,#262414);color:var(--ink)}
 .drow.ok input{border-color:var(--ok);background:var(--okbg)}.drow.no input{border-color:var(--acc);background:var(--badbg)}
 .drow .fix{width:100%;padding-left:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.gn{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
+.gn.k{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.gn.w{background:var(--badbg);border-color:var(--acc);color:var(--acc)}
+.gn.cur{outline:3px solid var(--ink);outline-offset:1px}
 .ring{position:relative;width:min(100%,520px);aspect-ratio:1;margin:0 auto}
 .ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .node{position:absolute;transform:translate(-50%,-50%);background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:8px;text-align:center;font-weight:700;font-size:clamp(13px,3.4vw,16px);line-height:1.3}
@@ -124,7 +128,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   <section id="review" class="view on">
     <div class="chips" id="fSub"></div>
     <div class="chips" id="fType"></div>
-    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label></span></div>
+    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><button class="btn sm" id="jumpBtn" style="flex:0 0 auto">題號</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
+    <div class="panel" id="jump" hidden style="margin-top:0"></div>
     <div class="card" id="card"></div>
   </section>
 
@@ -235,15 +240,15 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
+let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
 
 function pool(){
-  return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||((prog[q.id]||{}).wrong>0&&(prog[q.id]||{}).lv<3)));
+  return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||((prog[q.id]||{}).wrong>0&&(prog[q.id]||{}).lv<3))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
 }
 function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
-const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0);
+const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0)+(filt.skip?'s':'');
 let posMap=ls.get('rc-pos')||{};
 function pickSeq(fromStart){
   const p=pool();if(!p.length)return null;
@@ -301,8 +306,8 @@ function renderFilters(){
   $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type!=='all'&&!ks.includes(filt.type))filt.type='all';return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
 }
 function stat(){
-  const p=pool();const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
-  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · 這組 ${p.length} 題，熟練 ${m} 題`;
+  const p=base();const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
+  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · 這組 ${p.length} 題，已熟 ${m} 題`;
 }
 
 function ringPos(i,n){const a=(-90+i*360/n)*Math.PI/180;return[50+37*Math.cos(a),50+37*Math.sin(a)]}
@@ -318,7 +323,7 @@ function ringSvg(n,arrows=true){
 
 function renderCard(anim){
   const el=$('#card');stat();
-  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?'這個篩選條件下沒有題目，換個科目或題型試試。':'題庫還是空的。到「匯入／匯出」選擇題庫檔匯入，或到「題庫」自己新增題目。'}</div>`;return}
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的。到「匯入／匯出」選擇題庫檔匯入，或到「題庫」自己新增題目。'}</div>`;return}
   const q=cur.q;
   let h=`<span class="tag">${esc(lab(q))}</span><span class="sub">${(()=>{const B=base(),i=B.findIndex(x=>x.id===q.id);return i>=0?`第 ${i+1}／${B.length} 題 · `:''})()}${esc(subName(q.subject))} · 熟練度 ${'●'.repeat(P(q.id).lv)}${'○'.repeat(5-P(q.id).lv)}</span>`;
   if(q.type==='qa'){
@@ -421,6 +426,28 @@ $('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;
 $('#fOrder').value=filt.order;
 $('#fOrder').addEventListener('change',e=>{filt.order=e.target.value;ls.set('rc-order',filt.order);$('#restart').hidden=filt.order==='rand';cur=null;next()});
 $('#restart').hidden=filt.order==='rand';
+$('#fSkip').checked=filt.skip;
+$('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-skip',filt.skip);cur=null;next();if(!$('#jump').hidden)renderJump()});
+let jumpMode='go';
+function renderJump(){
+  const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1;
+  $('#jump').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="chips" style="margin:0;flex:1 1 auto"><button class="chip ${jumpMode==='go'?'on':''}" data-jm="go">跳到題目</button><button class="chip ${jumpMode==='mark'?'on':''}" data-jm="mark">標記已熟</button></div><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
+  <p class="help" style="margin:0 0 10px">${jumpMode==='go'?'點題號直接跳到那一題。':'點題號標成已熟（綠色），再點一下取消。搭配「跳過已熟」，複習時就會略過綠色的題目。'} 綠色＝已熟，紅色＝答錯過。</p>
+  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(p.wrong?'w':'');return `<button class="gn ${c} ${i===ci?'cur':''}" data-jq="${esc(q.id)}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
+  ${jumpMode==='mark'?`<div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題標為已熟</button>`:''}<button class="btn" data-jclear>清除這組的已熟標記</button></div>`:''}`;
+}
+$('#jumpBtn').addEventListener('click',()=>{const J=$('#jump');J.hidden=!J.hidden;if(!J.hidden)renderJump()});
+$('#jump').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const B=base();
+  if(t.dataset.jm){jumpMode=t.dataset.jm;renderJump();return}
+  if(t.hasAttribute('data-jclose')){$('#jump').hidden=true;return}
+  if(t.dataset.jq){const q=bank.questions.find(x=>x.id===t.dataset.jq);if(!q)return;
+    if(jumpMode==='go'){cur=build(q);posMap[posKey()]=q.id;ls.set('rc-pos',posMap);$('#jump').hidden=true;renderCard(true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}
+    else{const p=P(q.id);p.lv=(p.lv||0)>=3?0:3;save('prog');stat();renderJump()}
+    return}
+  if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3});save('prog');stat();renderJump();return}
+  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);if((p.lv||0)>=3)p.lv=0});save('prog');stat();renderJump()}
+});
 $('#restart').addEventListener('click',()=>{cur=null;next(true)});
 
 /* ---------- bank ---------- */
