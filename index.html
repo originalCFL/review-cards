@@ -242,10 +242,11 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 /* ---------- review ---------- */
 let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
+const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
 
 function pool(){
-  return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||((prog[q.id]||{}).wrong>0&&(prog[q.id]||{}).lv<3))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
+  return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||isRed(prog[q.id]))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
 }
 function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
 const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0)+(filt.skip?'s':'');
@@ -402,7 +403,7 @@ function check(){
 }
 function grade(good){
   const p=P(cur.q.id);sess.n++;
-  if(good){p.lv=Math.min(5,p.lv+1);p.right++;sess.ok++}else{p.lv=0;p.wrong++}
+  if(good){p.lv=Math.min(5,p.lv+1);p.right++;sess.ok++;p.bad=false}else{p.lv=0;p.wrong++;p.bad=true}
   p.last=Date.now();save('prog');next();
 }
 $('#card').addEventListener('click',e=>{
@@ -432,9 +433,9 @@ let jumpMode='go';
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1;
   $('#jump').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="chips" style="margin:0;flex:1 1 auto"><button class="chip ${jumpMode==='go'?'on':''}" data-jm="go">跳到題目</button><button class="chip ${jumpMode==='mark'?'on':''}" data-jm="mark">標記已熟</button></div><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
-  <p class="help" style="margin:0 0 10px">${jumpMode==='go'?'點題號直接跳到那一題。':'點題號標成已熟（綠色），再點一下取消。搭配「跳過已熟」，複習時就會略過綠色的題目。'} 綠色＝已熟，紅色＝答錯過。</p>
-  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(p.wrong?'w':'');return `<button class="gn ${c} ${i===ci?'cur':''}" data-jq="${esc(q.id)}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
-  ${jumpMode==='mark'?`<div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題標為已熟</button>`:''}<button class="btn" data-jclear>清除這組的已熟標記</button></div>`:''}`;
+  <p class="help" style="margin:0 0 10px">${jumpMode==='go'?'點題號直接跳到那一題。':'點題號標成已熟（綠色），再點一下取消。搭配「跳過已熟」，複習時就會略過綠色的題目。'} 綠色＝已熟，紅色＝上次答錯（答對後就會消失）。</p>
+  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');return `<button class="gn ${c} ${i===ci?'cur':''}" data-jq="${esc(q.id)}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
+  ${jumpMode==='mark'?`<div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題標為已熟</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>`:''}`;
 }
 $('#jumpBtn').addEventListener('click',()=>{const J=$('#jump');J.hidden=!J.hidden;if(!J.hidden)renderJump()});
 $('#jump').addEventListener('click',e=>{
@@ -443,10 +444,10 @@ $('#jump').addEventListener('click',e=>{
   if(t.hasAttribute('data-jclose')){$('#jump').hidden=true;return}
   if(t.dataset.jq){const q=bank.questions.find(x=>x.id===t.dataset.jq);if(!q)return;
     if(jumpMode==='go'){cur=build(q);posMap[posKey()]=q.id;ls.set('rc-pos',posMap);$('#jump').hidden=true;renderCard(true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}
-    else{const p=P(q.id);p.lv=(p.lv||0)>=3?0:3;save('prog');stat();renderJump()}
+    else{const p=P(q.id);p.lv=(p.lv||0)>=3?0:3;p.bad=false;save('prog');stat();renderJump()}
     return}
-  if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3});save('prog');stat();renderJump();return}
-  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);if((p.lv||0)>=3)p.lv=0});save('prog');stat();renderJump()}
+  if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();return}
+  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0});save('prog');stat();renderJump()}
 });
 $('#restart').addEventListener('click',()=>{cur=null;next(true)});
 
