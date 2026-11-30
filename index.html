@@ -124,7 +124,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   <section id="review" class="view on">
     <div class="chips" id="fSub"></div>
     <div class="chips" id="fType"></div>
-    <div class="meta"><span id="stat"></span><label class="check" style="margin:0"><input type="checkbox" id="fWrong">只複習錯題</label></div>
+    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label></span></div>
     <div class="card" id="card"></div>
   </section>
 
@@ -235,14 +235,29 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
+let filt={order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
 
 function pool(){
   return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||((prog[q.id]||{}).wrong>0&&(prog[q.id]||{}).lv<3)));
 }
+function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
+const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0);
+let posMap=ls.get('rc-pos')||{};
+function pickSeq(fromStart){
+  const p=pool();if(!p.length)return null;
+  const B=base(),inP=new Set(p.map(q=>q.id));
+  let start=-1;
+  if(!fromStart){
+    if(cur&&B.some(q=>q.id===cur.q.id))start=B.findIndex(q=>q.id===cur.q.id);
+    else{const sid=posMap[posKey()],j=B.findIndex(q=>q.id===sid);if(j>=0){if(inP.has(sid))return B[j];start=j}}
+  }
+  for(let k=1;k<=B.length;k++){const q=B[(start+k+B.length)%B.length];if(inP.has(q.id))return q}
+  return p[0];
+}
 function pick(){
+  if(filt.order!=='rand')return pickSeq(false);
   let p=pool();
   if(p.length>1&&cur)p=p.filter(q=>q.id!==cur.q.id);
   if(!p.length)return null;
@@ -277,7 +292,7 @@ function build(q){
   }
   return c;
 }
-function next(){const q=pick();cur=q?build(q):null;renderCard(true)}
+function next(fromStart){const q=fromStart?pickSeq(true):pick();cur=q?build(q):null;if(q){posMap[posKey()]=q.id;ls.set('rc-pos',posMap)}renderCard(true)}
 
 function renderFilters(){
   if(filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub='all';
@@ -305,7 +320,7 @@ function renderCard(anim){
   const el=$('#card');stat();
   if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?'這個篩選條件下沒有題目，換個科目或題型試試。':'題庫還是空的。到「匯入／匯出」選擇題庫檔匯入，或到「題庫」自己新增題目。'}</div>`;return}
   const q=cur.q;
-  let h=`<span class="tag">${esc(lab(q))}</span><span class="sub">${esc(subName(q.subject))} · 熟練度 ${'●'.repeat(P(q.id).lv)}${'○'.repeat(5-P(q.id).lv)}</span>`;
+  let h=`<span class="tag">${esc(lab(q))}</span><span class="sub">${(()=>{const B=base(),i=B.findIndex(x=>x.id===q.id);return i>=0?`第 ${i+1}／${B.length} 題 · `:''})()}${esc(subName(q.subject))} · 熟練度 ${'●'.repeat(P(q.id).lv)}${'○'.repeat(5-P(q.id).lv)}</span>`;
   if(q.type==='qa'){
     h+=`<div class="q">${esc(q.q)}</div>`;
     if(cur.revealed)h+=`<div class="ans">${esc(q.a)}</div>${gradeBtns(null)}`;
@@ -400,9 +415,13 @@ $('#card').addEventListener('click',e=>{
 });
 $('#card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.slot!=null)e.target.click();else if(e.key==='Enter'&&e.target.matches('input')&&cur&&!cur.checked)check()});
 $('#card').addEventListener('input',e=>{const t=e.target;if(!cur)return;if(t.dataset.k)cur.vals[t.dataset.k]=t.value;if(t.dataset.i!=null)cur.vals[t.dataset.i]=t.value;if(t.dataset.d!=null)cur.vals[t.dataset.d]=t.value});
-$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;sess={n:0,ok:0};renderFilters();next()}});
-$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();next()}});
-$('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;next()});
+$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;sess={n:0,ok:0};renderFilters();cur=null;next()}});
+$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();cur=null;next()}});
+$('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;next()});
+$('#fOrder').value=filt.order;
+$('#fOrder').addEventListener('change',e=>{filt.order=e.target.value;ls.set('rc-order',filt.order);$('#restart').hidden=filt.order==='rand';cur=null;next()});
+$('#restart').hidden=filt.order==='rand';
+$('#restart').addEventListener('click',()=>{cur=null;next(true)});
 
 /* ---------- bank ---------- */
 let bFilt='all',editing=null,armed=null;
