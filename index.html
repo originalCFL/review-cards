@@ -123,7 +123,7 @@ textarea{min-height:110px;resize:vertical}
 .check input{width:20px;height:20px}
 h2{font-size:20px;margin:22px 0 8px}
 details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;background:var(--bg);padding:10px;border-radius:8px;font-size:13px}
-@media(max-width:600px){nav button{padding:10px 12px}.qt td{min-width:110px}}
+@media(max-width:600px){nav button{padding:10px 12px}.qt td{min-width:76px}}
 @media(prefers-reduced-motion:no-preference){.card.flip{animation:fl .28s ease}@keyframes fl{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}}
 </style>
 </head>
@@ -163,7 +163,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <h2>匯入題庫</h2>
     <div class="btns" style="margin:0 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
     <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
-    <div class="btns"><button class="btn pri" id="merge">合併匯入</button><button class="btn" id="replace">取代全部</button></div>
+    <div class="btns"><button class="btn pri" id="update">更新題庫（保留進度）</button><button class="btn" id="merge">新增匯入</button><button class="btn" id="replace">取代全部</button></div>
+    <p class="help">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
     <p class="help" id="impMsg"></p>
     <details><summary>題庫格式說明（可以請 Claude 幫你把講義轉成這個格式）</summary>
 <pre>{"subjects":[{"id":"bio","name":"生物"}],
@@ -559,7 +560,7 @@ function saveEditor(){
 /* ---------- import / export ---------- */
 function renderIO(){$('#exp').value=JSON.stringify({subjects:bank.subjects,questions:bank.questions.map(({id,...r})=>r)},null,1)}
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#exp').value);e.target.textContent='已複製'}catch(err){$('#exp').select();e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製',2000)});
-$('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「合併匯入」或「取代全部」。`};r.readAsText(f);e.target.value=''});
+$('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「更新題庫」。`};r.readAsText(f);e.target.value=''});
 $('#dl').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({subjects:bank.subjects,questions:bank.questions,progress:prog})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='複習卡備份-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(err){$('#impMsg').textContent='無法下載，請改用「複製」。'}});
 function parseImp(){
   try{const d=JSON.parse($('#imp').value);
@@ -568,6 +569,12 @@ function parseImp(){
     if(!qs.length)throw 0;return{subs,qs};
   }catch(e){$('#impMsg').textContent='格式看不懂，請確認貼上的是完整的題庫內容。';return null}
 }
+$('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
+  const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
+  const key=q=>q.subject+'|'+q.type+'|'+(q.type==='qa'?q.q:q.title);let u=0,a=0;
+  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;bank.questions[i]=q;u++}else{bank.questions.push(q);a++}}
+  if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
+  save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題，進度都保留。`;$('#imp').value='';renderAll()});
 $('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   for(const s of d.subs){const ex=bank.subjects.find(x=>x.name===s.name);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
   bank.questions.push(...d.qs);save('bank');$('#impMsg').textContent=`已加入 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
