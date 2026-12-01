@@ -55,6 +55,7 @@ main{max-width:880px;margin:auto;padding:18px max(4vw,14px) 60px}
 .btn.hint{outline:3px solid var(--hi);outline-offset:2px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{overflow-x:auto}
+table.qt.ctr td{text-align:center;vertical-align:middle}
 table.qt{border-collapse:collapse;width:100%;font-size:15px}
 .qt th{background:var(--bar);color:#f3f3f3;text-align:left;padding:9px 10px;font-weight:700;white-space:nowrap}
 .qt td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;min-width:90px}
@@ -351,16 +352,17 @@ function renderCard(anim){
     else h+=`<div class="btns"><button class="btn pri" data-act="reveal">翻面看答案</button></div>`;
   }
   if(q.type==='table'){
-    h+=`<div class="q">${esc(q.title||'把表格填完整')}</div><div class="scroll"><table class="qt"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
+    h+=`<div class="q">${esc(q.title||'把表格填完整')}</div><div class="scroll"><table class="qt ${q.ctr?'ctr':''}"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
     q.rows.forEach((row,r)=>{h+='<tr>';q.headers.forEach((_,ci)=>{
       if(row[ci]===null||row[ci]==='^')return;
       let sp=1;while(ci+sp<q.headers.length&&row[ci+sp]===null)sp++;
       let rs=1;while(q.rows[r+rs]&&q.rows[r+rs][ci]==='^')rs++;
       const cs=(sp>1?` colspan="${sp}" style="text-align:center"`:'')+(rs>1?` rowspan="${rs}" style="vertical-align:middle;text-align:center"`:'');
       const k=r+','+ci,v=row[ci]??'';
-      if(!cur.blank.has(k)){h+=`<td${cs}>${esc(v)}</td>`;return}
+      const ev=x=>q.ctr?esc(x).replace(/ /g,'<br>'):esc(x);
+      if(!cur.blank.has(k)){h+=`<td${cs}>${ev(v)}</td>`;return}
       const res=cur.checked?(ok(cur.vals[k],v)?'ok':'no'):'';
-      h+=`<td class="${res}"${cs}><input data-k="${k}" value="${esc(cur.vals[k]||'')}" ${cur.checked?'readonly':''} aria-label="${esc(q.headers[ci]||'')}">${res==='no'?`<span class="fix">${esc(v)}</span>`:''}</td>`;
+      h+=`<td class="${res}"${cs}><input data-k="${k}" value="${esc(cur.vals[k]||'')}" ${cur.checked?'readonly':''} aria-label="${esc(q.headers[ci]||'')}">${res==='no'?`<span class="fix">${ev(v)}</span>`:''}</td>`;
     });h+='</tr>'});
     h+='</tbody></table></div>';
     h+=cur.checked?gradeBtns(cur.ok):`<div class="btns"><button class="btn pri" data-act="check">對答案</button><button class="btn" data-act="giveup">直接看答案</button></div>`;
@@ -573,6 +575,7 @@ $('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
   const key=q=>q.subject+'|'+q.type+'|'+(q.type==='qa'?q.q:q.title);let u=0,a=0;
   for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;bank.questions[i]=q;u++}else{bank.questions.push(q);a++}}
+  const so=d.subs.map(s=>s.name);bank.subjects.sort((x,y)=>{const i=so.indexOf(x.name),j=so.indexOf(y.name);return (i<0?99:i)-(j<0?99:j)});const si={};bank.subjects.forEach((s,i)=>si[s.id]=i);bank.questions=bank.questions.map((q,i)=>[q,i]).sort((x,y)=>((si[x[0].subject]??99)-(si[y[0].subject]??99))||(x[1]-y[1])).map(x=>x[0]);filt.sub=bank.subjects[0]?bank.subjects[0].id:'all';
   if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
   save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題，進度都保留。`;$('#imp').value='';renderAll()});
 $('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
