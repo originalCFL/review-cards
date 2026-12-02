@@ -38,7 +38,7 @@ nav button{background:none;border:0;color:#c9cdd3;font:inherit;font-weight:700;p
 nav .navgap{flex:1 1 auto}
 nav button{white-space:nowrap}
 nav button.on{background:var(--bg);color:var(--ink)}
-main{max-width:880px;margin:auto;padding:18px max(4vw,14px) 60px}
+main{max-width:880px;margin:auto;padding:14px max(4vw,14px) 16px}
 .view{display:none}.view.on{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:7px 14px;min-height:40px;border-radius:999px;cursor:pointer}
@@ -97,14 +97,14 @@ td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no in
 .rangebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--hi);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px}.rangebar span{flex:1 1 180px}
 .gn.out{opacity:.35}.gn.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .rbox{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}.rbox .row{gap:8px}.rbox input{flex:1 1 140px}
-.card{display:flex;flex-direction:column;min-height:min(62vh,560px);cursor:pointer;-webkit-user-select:none;user-select:none}
+.card{display:flex;flex-direction:column;min-height:max(260px,min(calc(100vh - 320px),560px));min-height:max(260px,min(calc(100dvh - 320px),560px));cursor:pointer;-webkit-user-select:none;user-select:none}
 .card input,.card .scroll{cursor:auto}
 .card,.card *{-webkit-tap-highlight-color:transparent}
 html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{animation:none}
 .card.flipwrap{background:none;border:0;padding:0;box-shadow:none;min-height:0;display:block;perspective:1400px;overflow:visible}
 .flipper{display:grid;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.45,.05,.25,1)}
 .flipper.on{transform:rotateY(180deg)}
-.fface{grid-area:1/1;display:flex;flex-direction:column;min-height:min(62vh,560px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fface{grid-area:1/1;display:flex;flex-direction:column;min-height:max(260px,min(calc(100vh - 320px),560px));min-height:max(260px,min(calc(100dvh - 320px),560px));background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .fface.fback{transform:rotateY(180deg);background:light-dark(#d6eaff,#1c3352);border-color:transparent}
 .fface.fback .cnum{background:transparent}
 @media(prefers-reduced-motion:reduce){.flipper{transition:none}}
@@ -122,6 +122,13 @@ html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{ani
 .cb.good{background:var(--ok);border-color:var(--ok);color:#fff}
 .cb.hint{outline:3px solid var(--hi);outline-offset:3px}
 .cb:disabled{opacity:.3}
+.tb{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.dd{flex:1 1 0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:15px;min-height:44px;cursor:pointer;min-width:0}
+.dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd b{font-size:18px;flex:none}.dd2{flex:.8 1 0}
+.more{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:900;cursor:pointer;position:relative;line-height:1}
+.dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--acc)}.dot[hidden]{display:none}
+.stat{margin:0 4px 8px;font-size:13px;color:var(--mut)}
+#subSheet .chips,#typeSheet .chips{gap:10px}#subSheet .chip,#typeSheet .chip{font-size:16px;padding:10px 18px}
 .cnav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
@@ -170,14 +177,16 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 </header>
 <main>
   <section id="review" class="view on">
-    <div class="chips" id="fSub"></div>
-    <div class="chips" id="fType"></div>
-    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
+    <div class="tb"><button class="dd" id="ddSub"><span id="ddSubT"></span><b>▾</b></button><button class="dd dd2" id="ddType"><span id="ddTypeT"></span><b>▾</b></button><button class="more" id="moreBtn" aria-label="練習選項">⋯<span class="dot" id="moreDot" hidden></span></button></div>
+    <p class="stat" id="stat"></p>
     <div class="rangebar" id="rangeBar" hidden><span id="rangeTxt"></span><button class="btn sm" id="rangeEdit" style="flex:0 0 auto">修改</button><button class="btn sm" id="rangeOff" style="flex:0 0 auto">取消範圍</button></div>
     <div class="card" id="card"></div>
     <div class="cnav" id="cnav"><button class="cb arrow" id="prevQ" aria-label="上一題">←</button><button class="cb bad" id="badQ" aria-label="答錯，還不熟">✕</button><button class="cb good" id="goodQ" aria-label="答對，記住了">✓</button><button class="cb arrow" id="nextQ" aria-label="下一題">→</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
     <div class="sheet" id="jump" hidden role="dialog" aria-label="選擇題號"></div>
+    <div class="sheet" id="subSheet" hidden role="dialog" aria-label="選擇科目"><div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="flex:1 1 auto;font-size:18px">選擇科目</strong><button class="btn sm" data-close style="flex:0 0 auto">關閉</button></div><div class="chips" id="fSub"></div></div>
+    <div class="sheet" id="typeSheet" hidden role="dialog" aria-label="選擇題型"><div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="flex:1 1 auto;font-size:18px">選擇題型</strong><button class="btn sm" data-close style="flex:0 0 auto">關閉</button></div><div class="chips" id="fType"></div></div>
+    <div class="sheet" id="moreSheet" hidden role="dialog" aria-label="練習選項"><div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="flex:1 1 auto;font-size:18px">練習選項</strong><button class="btn sm" data-close style="flex:0 0 auto">關閉</button></div><div style="display:grid;gap:12px"><label class="check" style="margin:0;font-size:16px"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;font-size:16px"><input type="checkbox" id="fSkip">跳過已熟</label><button class="btn" id="restart">從第 1 題開始</button></div></div>
   </section>
 
   <section id="pref" class="view">
@@ -397,11 +406,15 @@ function renderFilters(){
   if(filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub='all';
   const subs=[...bank.subjects,{id:'all',name:'全部混合'}];
   $('#fSub').innerHTML=subs.map(s=>`<button class="chip ${filt.sub===s.id?'on':''}" data-sub="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+  $('#ddSubT').textContent=(subs.find(s=>s.id===filt.sub)||{name:'全部混合'}).name;
   $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type!=='all'&&!ks.includes(filt.type))filt.type='all';return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
+  $('#ddTypeT').textContent=filt.type==='all'?'全部題型':filt.type;
 }
 function stat(){
   const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
-  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · ${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題`;
+  const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
+  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · ${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
+  $('#moreDot').hidden=!fl.length;
   const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：第 ${fmtRange(rangeMap[rKey()])} 題（共 ${R.size} 題）`}else rb.hidden=true;
 }
 
@@ -568,10 +581,19 @@ $('#rangeEdit').addEventListener('click',openJump);
 $('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
 $('#jump').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rangeIn'){e.preventDefault();e.target.blur()}});
 $('#jump').addEventListener('focusout',e=>{if(e.target.id==='rangeIn')setTimeout(commitRangeInput,0)});
-$('#sheetBg').addEventListener('click',closeJump);
+function openSheet(id){closeSheets();$('#'+id).hidden=false;$('#sheetBg').hidden=false}
+function closeSheets(){if(!$('#jump').hidden)closeJump();['subSheet','typeSheet','moreSheet'].forEach(i=>$('#'+i).hidden=true);$('#sheetBg').hidden=true}
+$('#sheetBg').addEventListener('click',closeSheets);
+$('#ddSub').addEventListener('click',()=>openSheet('subSheet'));
+$('#ddType').addEventListener('click',()=>openSheet('typeSheet'));
+$('#moreBtn').addEventListener('click',()=>openSheet('moreSheet'));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
+$('#fSub').addEventListener('click',e=>{if(e.target.closest('[data-sub]'))closeSheets()});
+$('#fType').addEventListener('click',e=>{if(e.target.closest('[data-type]'))closeSheets()});
+$('#restart').addEventListener('click',closeSheets);
 $('#prevQ').addEventListener('click',goPrev);
 $('#nextQ').addEventListener('click',goNext);
-document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||!$('#review').classList.contains('on'))return;if(e.key==='Escape')closeJump();if(!$('#jump').hidden)return;if(e.key==='ArrowLeft')goPrev();if(e.key==='ArrowRight')goNext()});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||!$('#review').classList.contains('on'))return;if(e.key==='Escape')closeSheets();if(!$('#jump').hidden)return;if(e.key==='ArrowLeft')goPrev();if(e.key==='ArrowRight')goNext()});
 {let sx=0,sy=0,ok=false;const C=$('#card');
  C.addEventListener('touchstart',e=>{ok=!e.target.closest('input,textarea,.scroll,.pool');const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
  C.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<50){dx<0?goNext():goPrev()}},{passive:true});}
@@ -701,7 +723,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
   if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'&&!cur)next();});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
-{let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');if(t)t.click()}last=now},{passive:false})}
+{let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');(t||e.target).click()}last=now},{passive:false})}
 
 /* ---------- 個人化設定：螢幕保持亮著 ---------- */
 {let wl=null,want=ls.get('rc-wake')===true;
