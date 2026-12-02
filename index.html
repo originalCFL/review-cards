@@ -35,6 +35,8 @@ h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em}
 #sync{font-size:13px;color:#b9bec6}
 nav{display:flex;gap:4px;max-width:880px;margin:10px auto 0}
 nav button{background:none;border:0;color:#c9cdd3;font:inherit;font-weight:700;padding:10px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+nav .navgap{flex:1 1 auto}
+nav button{white-space:nowrap}
 nav button.on{background:var(--bg);color:var(--ink)}
 main{max-width:880px;margin:auto;padding:18px max(4vw,14px) 60px}
 .view{display:none}.view.on{display:block}
@@ -136,7 +138,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 <body>
 <header>
   <div class="top"><h1>題目複習卡</h1><span id="sync">資料存在此裝置</span></div>
-  <nav><button data-v="review" class="on">複習</button><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
+  <nav><button data-v="review" class="on">複習</button><button data-v="pref">個人化設定</button><span class="navgap"></span><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
 </header>
 <main>
   <section id="review" class="view on">
@@ -148,6 +150,15 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <div class="cnav" id="cnav"><button class="btn" id="prevQ" aria-label="上一題">‹ 上一題</button><button class="btn numb" id="numQ" aria-label="選擇題號">– / –</button><button class="btn" id="nextQ" aria-label="下一題">下一題 ›</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
     <div class="sheet" id="jump" hidden role="dialog" aria-label="選擇題號"></div>
+  </section>
+
+  <section id="pref" class="view">
+    <h2>個人化設定</h2>
+    <div class="panel">
+      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
+      <p class="help">開著複習卡時，螢幕不會變暗或自動鎖定。切到其他 App、回主畫面或按電源鍵鎖定後會自動解除，回來時再自動開啟。開著會比較耗電。</p>
+      <p class="help" id="wakeMsg" style="font-weight:700"></p>
+    </div>
   </section>
 
   <section id="bank" class="view">
@@ -637,6 +648,23 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
   if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'&&!cur)next();});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
 {let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');if(t)t.click()}last=now},{passive:false})}
+
+/* ---------- 個人化設定：螢幕保持亮著 ---------- */
+{let wl=null,want=ls.get('rc-wake')===true;
+ const msg=(t,bad)=>{const m=$('#wakeMsg');m.textContent=t;m.style.color=bad?'var(--acc)':'var(--ok)'};
+ const upd=()=>{if(!want)msg('',false);else if(wl)msg('目前：螢幕會保持亮著',false)};
+ async function lock(){
+   if(!want||wl||document.visibilityState!=='visible')return;
+   if(!('wakeLock' in navigator)){msg('這台裝置或瀏覽器不支援（iPhone 需 iOS 18.4 以上，並從主畫面的 App 開啟）',true);return}
+   try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;upd()});upd()}
+   catch(e){msg('目前無法保持亮著，點一下畫面會再試一次',true)}
+ }
+ function unlock(){if(wl){wl.release().catch(()=>{});wl=null}upd()}
+ $('#wakeOn').checked=want;
+ $('#wakeOn').addEventListener('change',e=>{want=e.target.checked;ls.set('rc-wake',want);want?lock():unlock()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
+ document.addEventListener('pointerdown',()=>{if(want&&!wl)lock()},{passive:true});
+ lock();}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
