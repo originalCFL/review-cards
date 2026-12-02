@@ -99,6 +99,14 @@ td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no in
 .rbox{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}.rbox .row{gap:8px}.rbox input{flex:1 1 140px}
 .card{display:flex;flex-direction:column;min-height:min(62vh,560px);cursor:pointer;-webkit-user-select:none;user-select:none}
 .card input,.card .scroll{cursor:auto}
+.card,.card *{-webkit-tap-highlight-color:transparent}
+.card.flipwrap{background:none;border:0;padding:0;box-shadow:none;min-height:0;display:block;perspective:1400px;overflow:visible}
+.flipper{display:grid;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.45,.05,.25,1)}
+.flipper.on{transform:rotateY(180deg)}
+.fface{grid-area:1/1;display:flex;flex-direction:column;min-height:min(62vh,560px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fface.fback{transform:rotateY(180deg);background:light-dark(#d6eaff,#1c3352);border-color:transparent}
+.fface.fback .cnum{background:transparent}
+@media(prefers-reduced-motion:reduce){.flipper{transition:none}}
 .chead{display:flex;align-items:center;gap:8px;margin:-4px -6px 4px}
 .cnum{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:17px;padding:4px 10px 4px 12px;min-height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.cnum small{font-size:20px;line-height:1;color:var(--ink)}
 .cstat{flex:1;text-align:center;font-size:14px;color:var(--mut);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}.cstat .tag{margin:0}
@@ -413,10 +421,10 @@ function renderCard(anim){
   const el=$('#card');stat();updNav();
   if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」新增第一題吧。'}</div>`;return}
   const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
-  let h=cardHead(q);
+  el.classList.toggle('flipwrap',q.type==='qa');
+  let h=q.type==='qa'?'':cardHead(q);
   if(q.type==='qa'){
-    if(!cur.revealed)h+=`<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div>`;
-    else h+=`<div class="face back"><div class="qsmall">${esc(q.q)}</div><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div>`;
+    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div></div></div>`;
   }
   if(q.type==='table'){
     h+=`<div class="q">${esc(q.title||'把表格填完整')}</div><div class="scroll"><table class="qt ${q.ctr?'ctr':''}"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
@@ -499,7 +507,8 @@ function grade(good){
   p.last=Date.now();save('prog');next();
 }
 function flip(){if(!cur)return;const el=$('#card');
-  if(cur.q.type==='qa')cur.revealed=!cur.revealed;else if(cur.checked)cur.checked=false;else{check();}
+  if(cur.q.type==='qa'){cur.revealed=!cur.revealed;const f=el.querySelector('.flipper');if(f){f.classList.toggle('on',cur.revealed);f.querySelector('.ffront').setAttribute('aria-hidden',cur.revealed);f.querySelector('.fback').setAttribute('aria-hidden',!cur.revealed)}return}
+  if(cur.checked)cur.checked=false;else{check();}
   renderCard();el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
 $('#card').addEventListener('click',e=>{
   if(!cur)return;
