@@ -87,6 +87,10 @@ td.no,.node.no{background:var(--badbg)}td.no input,.node.no input{border-color:v
 .drow input{flex:1;font:inherit;font-size:16px;padding:8px 10px;border:1.5px dashed var(--mut);border-radius:8px;background:light-dark(#fffbe8,#262414);color:var(--ink)}
 .drow.ok input{border-color:var(--ok);background:var(--okbg)}.drow.no input{border-color:var(--acc);background:var(--badbg)}
 .drow .fix{width:100%;padding-left:32px}
+.rangebar[hidden]{display:none}
+.rangebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--hi);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px}.rangebar span{flex:1 1 180px}
+.gn.out{opacity:.35}.gn.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.rbox{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}.rbox .row{gap:8px}.rbox input{flex:1 1 140px}
 .cnav{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
 .cnav .btn{flex:1 1 0;min-height:48px;padding:8px 6px}.cnav .numb{flex:1.1 1 0;background:var(--hi);border-color:transparent}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
@@ -138,6 +142,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <div class="chips" id="fSub"></div>
     <div class="chips" id="fType"></div>
     <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fBlank" aria-label="挖空方式" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="smart">挖空：優先常錯</option><option value="all">挖空：全部</option></select><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
+    <div class="rangebar" id="rangeBar" hidden><span id="rangeTxt"></span><button class="btn sm" id="rangeEdit" style="flex:0 0 auto">修改</button><button class="btn sm" id="rangeOff" style="flex:0 0 auto">取消範圍</button></div>
     <div class="card" id="card"></div>
     <div class="cnav" id="cnav"><button class="btn" id="prevQ" aria-label="上一題">‹ 上一題</button><button class="btn numb" id="numQ" aria-label="選擇題號">– / –</button><button class="btn" id="nextQ" aria-label="下一題">下一題 ›</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
@@ -257,8 +262,19 @@ const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
 
+let rangeMap=ls.get('rc-range')||{};
+const rKey=()=>filt.sub+'|'+filt.type;
+function rangeSet(){const r=rangeMap[rKey()];return r&&r.length?new Set(r):null}
+function parseRange(t,N){
+  t=String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[～~－—–至到]/g,'-').replace(/[，、；;\s]+/g,',');
+  const out=new Set();
+  for(const part of t.split(',')){if(!part)continue;const m=part.match(/^(\d+)(?:-(\d+))?$/);if(!m)return null;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(N,b);i++)out.add(i)}
+  return [...out].sort((x,y)=>x-y);
+}
+function fmtRange(r){const o=[];for(let i=0;i<r.length;i++){let j=i;while(j+1<r.length&&r[j+1]===r[j]+1)j++;o.push(j>i?`${r[i]}～${r[j]}`:`${r[i]}`);i=j}return o.join('、')}
 function pool(){
-  return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type)&&(!filt.wrong||isRed(prog[q.id]))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
+  const R=rangeSet();
+  return base().filter((q,i)=>(!R||R.has(i+1))&&(!filt.wrong||isRed(prog[q.id]))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
 }
 function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
 const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0)+(filt.skip?'s':'');
@@ -332,8 +348,9 @@ function renderFilters(){
   $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type!=='all'&&!ks.includes(filt.type))filt.type='all';return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
 }
 function stat(){
-  const p=base();const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
-  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · 這組 ${p.length} 題，已熟 ${m} 題`;
+  const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
+  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · ${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題`;
+  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：第 ${fmtRange(rangeMap[rKey()])} 題（共 ${R.size} 題）`}else rb.hidden=true;
 }
 
 function ringPos(i,n){const a=(-90+i*360/n)*Math.PI/180;return[50+37*Math.cos(a),50+37*Math.sin(a)]}
@@ -463,15 +480,25 @@ $('#fBlank').addEventListener('change',e=>{filt.blank=e.target.value;ls.set('rc-
 $('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-skip',filt.skip);cur=null;next()});
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
-  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px">點題號跳到該題</strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
+  const R=rangeSet(),rs=rSel||new Set(R||[]);
+  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px">${rSel?'點題號選取練習範圍':'點題號跳到該題'}</strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
-  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');return `<button class="gn ${c} ${i===ci?'cur':''}" data-jq="${esc(q.id)}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
+  <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
+   <div class="row" style="margin-top:8px"><input type="text" id="rangeIn" inputmode="text" placeholder="例如 1-7 或 1-7, 12, 15" value="${esc(rSel?fmtRange([...rs].sort((a,b)=>a-b)).replace(/～/g,'-').replace(/、/g,', '):(R?fmtRange(rangeMap[rKey()]).replace(/～/g,'-').replace(/、/g,', '):''))}"><button class="btn sm pri" data-rapply style="flex:0 0 auto">套用</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm" data-rsel style="flex:0 0 auto">${rSel?'完成點選':'在格子上點選'}</button>${R||rSel?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
+   <p class="help" id="rangeMsg" style="margin:6px 0 0"></p></div>
+  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=(rSel?!rs.has(i+1):(R&&!R.has(i+1)))?'out':'';return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rSel&&rs.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
   <div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題都標為已熟</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>
   <p class="help">想略過已熟的題目，勾選上方「跳過已熟」。單題可在題目卡右上角標記已熟。</p>`;
 }
+let rSel=null;
+function applyRange(r){if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);rSel=null;cur=null;next(true);renderJump();stat()}
 function openJump(){renderJump();$('#jump').hidden=false;$('#sheetBg').hidden=false;const c=$('#jump .gn.cur');if(c)c.scrollIntoView({block:'center'})}
-function closeJump(){$('#jump').hidden=true;$('#sheetBg').hidden=true}
+function closeJump(){rSel=null;$('#jump').hidden=true;$('#sheetBg').hidden=true}
 $('#numQ').addEventListener('click',openJump);
+$('#rangeEdit').addEventListener('click',openJump);
+$('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
+$('#jump').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rangeIn'){e.preventDefault();$('#jump [data-rapply]').click()}});
 $('#sheetBg').addEventListener('click',closeJump);
 $('#prevQ').addEventListener('click',goPrev);
 $('#nextQ').addEventListener('click',goNext);
@@ -482,6 +509,10 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,sele
 $('#jump').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const B=base();
   if(t.hasAttribute('data-jclose')){closeJump();return}
+  if(t.hasAttribute('data-rsel')){if(rSel){const r=[...rSel].sort((a,b)=>a-b);applyRange(r)}else{rSel=new Set(rangeSet()||[]);renderJump()}return}
+  if(t.hasAttribute('data-rclear')){applyRange(null);return}
+  if(t.hasAttribute('data-rapply')){const r=parseRange($('#rangeIn').value,B.length);if(r===null){$('#rangeMsg').textContent='看不懂這個範圍，請輸入像「1-7」或「1-7, 12」的格式';return}applyRange(r);return}
+  if(t.dataset.jq&&rSel){const n=+t.dataset.n;rSel.has(n)?rSel.delete(n):rSel.add(n);renderJump();return}
   if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();if(cur)renderCard();return}
   if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
