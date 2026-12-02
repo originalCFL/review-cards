@@ -94,8 +94,24 @@ td.no,.node.no{background:var(--badbg)}td.no input,.node.no input{border-color:v
 .rangebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--hi);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px}.rangebar span{flex:1 1 180px}
 .gn.out{opacity:.35}.gn.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .rbox{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}.rbox .row{gap:8px}.rbox input{flex:1 1 140px}
-.cnav{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
-.cnav .btn{flex:1 1 0;min-height:48px;padding:8px 6px}.cnav .numb{flex:1.1 1 0;background:var(--hi);border-color:transparent}
+.card{display:flex;flex-direction:column;min-height:min(62vh,560px);cursor:pointer;-webkit-user-select:none;user-select:none}
+.card input,.card .scroll{cursor:auto}
+.chead{display:flex;align-items:center;gap:8px;margin:-4px -6px 4px}
+.cnum{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:17px;padding:8px 6px;min-height:44px;cursor:pointer}.cnum small{font-size:11px;color:var(--mut)}
+.cstat{flex:1;text-align:center;font-size:14px;color:var(--mut);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}.cstat .tag{margin:0}
+.cstar{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:24px;color:var(--mut);cursor:pointer;line-height:1}.cstar.on{color:#e0a400}
+.face{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 4px}
+.qbig{font-size:clamp(24px,6.6vw,34px);font-weight:700;line-height:1.5;white-space:pre-wrap;text-wrap:pretty}
+.face.back{justify-content:flex-start}.qsmall{font-size:15px;color:var(--mut);margin-bottom:14px;white-space:pre-wrap}.abig{font-size:clamp(19px,5vw,24px);line-height:1.65;white-space:pre-wrap;font-weight:500}
+.fliphint{text-align:center;color:var(--mut);font-size:15px;padding-top:16px;margin-top:auto}
+@media(prefers-reduced-motion:no-preference){.card.turn{animation:turn .3s ease}@keyframes turn{from{transform:perspective(900px) rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}}
+.cb{width:62px;height:62px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.cb.arrow{border-color:transparent;background:none;font-size:28px}.cb.bad{background:light-dark(#e9e9eb,#2a2e35);border-color:transparent}
+.cb.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.cb.hint{outline:3px solid var(--hi);outline-offset:3px}
+.cb:disabled{opacity:.3}
+.cnav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
+
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:78vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
 .sheet .grip{width:42px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 12px}
@@ -147,7 +163,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fBlank" aria-label="挖空方式" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="smart">挖空：優先常錯</option><option value="all">挖空：全部</option></select><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
     <div class="rangebar" id="rangeBar" hidden><span id="rangeTxt"></span><button class="btn sm" id="rangeEdit" style="flex:0 0 auto">修改</button><button class="btn sm" id="rangeOff" style="flex:0 0 auto">取消範圍</button></div>
     <div class="card" id="card"></div>
-    <div class="cnav" id="cnav"><button class="btn" id="prevQ" aria-label="上一題">‹ 上一題</button><button class="btn numb" id="numQ" aria-label="選擇題號">– / –</button><button class="btn" id="nextQ" aria-label="下一題">下一題 ›</button></div>
+    <div class="cnav" id="cnav"><button class="cb arrow" id="prevQ" aria-label="上一題">←</button><button class="cb bad" id="badQ" aria-label="答錯，還不熟">✕</button><button class="cb good" id="goodQ" aria-label="答對，記住了">✓</button><button class="cb arrow" id="nextQ" aria-label="下一題">→</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
     <div class="sheet" id="jump" hidden role="dialog" aria-label="選擇題號"></div>
   </section>
@@ -351,7 +367,7 @@ function stepSeq(dir){const p=pool();if(!p.length)return null;const B=base(),inP
 const byId=id=>bank.questions.find(q=>q.id===id);
 function goPrev(){if(filt.order==='rand'){if(hi>0){hi--;show(byId(hist[hi]),false)}}else{const q=stepSeq(-1);if(q)show(q,true)}}
 function goNext(){if(filt.order==='rand'){if(hi<hist.length-1){hi++;show(byId(hist[hi]),false)}else next()}else show(stepSeq(1),true)}
-function updNav(){const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#numQ').textContent=i>=0?`第 ${i+1} / ${B.length} 題 ▾`:`共 ${B.length} 題 ▾`;$('#prevQ').disabled=!cur||(filt.order==='rand'?hi<=0:!stepSeq(-1));$('#nextQ').disabled=!cur}
+function updNav(){const done=cur&&cur.checked;$('#goodQ').classList.toggle('hint',!!(done&&cur.ok));$('#badQ').classList.toggle('hint',!!(done&&!cur.ok));$('#goodQ').disabled=$('#badQ').disabled=!cur;$('#prevQ').disabled=!cur||(filt.order==='rand'?hi<=0:!stepSeq(-1));$('#nextQ').disabled=!cur}
 
 function renderFilters(){
   if(filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub='all';
@@ -376,15 +392,19 @@ function ringSvg(n,arrows=true){
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs><g fill="none" stroke="var(--acc)" stroke-width="1.1" marker-end="url(#ah)">${d}</g></svg>`;
 }
 
+function cardHead(q){
+  const B=base(),i=B.findIndex(x=>x.id===q.id),p=P(q.id),R=rangeSet();
+  const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
+  return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i>=0?`${i+1}/${B.length}`:'–'} <small>▾</small></button><div class="cstat"><span class="tag">${esc(lab(q))}</span>${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
+}
 function renderCard(anim){
   const el=$('#card');stat();updNav();
-  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的。到「匯入／匯出」選擇題庫檔匯入，或到「題庫」自己新增題目。'}</div>`;return}
-  const q=cur.q;
-  let h=`<button class="star ${P(q.id).lv>=3?'on':''}" data-act="known" aria-pressed="${P(q.id).lv>=3}">${P(q.id).lv>=3?'★ 已熟':'☆ 標為已熟'}</button><span class="tag">${esc(lab(q))}</span><span class="sub">${esc(subName(q.subject))} · 熟練度 ${'●'.repeat(P(q.id).lv)}${'○'.repeat(5-P(q.id).lv)}</span>`;
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」新增第一題吧。'}</div>`;return}
+  const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
+  let h=cardHead(q);
   if(q.type==='qa'){
-    h+=`<div class="q">${esc(q.q)}</div>`;
-    if(cur.revealed)h+=`<div class="ans">${esc(q.a)}</div>${gradeBtns(null)}`;
-    else h+=`<div class="btns"><button class="btn pri" data-act="reveal">翻面看答案</button></div>`;
+    if(!cur.revealed)h+=`<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div>`;
+    else h+=`<div class="face back"><div class="qsmall">${esc(q.q)}</div><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div>`;
   }
   if(q.type==='table'){
     h+=`<div class="q">${esc(q.title||'把表格填完整')}</div><div class="scroll"><table class="qt ${q.ctr?'ctr':''}"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
@@ -400,7 +420,7 @@ function renderCard(anim){
       h+=`<td class="${res}"${cs}><input data-k="${k}" value="${esc(cur.vals[k]||'')}" ${cur.checked?'readonly':''} aria-label="${esc(q.headers[ci]||'')}">${res==='no'?`<span class="fix">${ev(v)}</span>`:''}</td>`;
     });h+='</tr>'});
     h+='</tbody></table></div>';
-    h+=cur.checked?gradeBtns(cur.ok):`<div class="btns"><button class="btn pri" data-act="check">對答案</button><button class="btn" data-act="giveup">直接看答案</button></div>`;
+    h+=resultFoot();
   }
   if(q.type==='cycle'){
     const n=q.nodes.length,w=n<=4?32:n<=6?27:23;
@@ -420,7 +440,7 @@ function renderCard(anim){
     }
     h+='</div>';
     if(cur.mode==='order'&&!cur.checked)h+=`<div class="pool">${cur.pool.map(k=>`<button class="chip" data-pool="${k}">${esc(q.nodes[k].label)}</button>`).join('')||'<span class="sub">點已放的格子可以拿回來</span>'}</div>`;
-    h+=cur.checked?gradeBtns(cur.ok):`<div class="btns"><button class="btn pri" data-act="check">對答案</button><button class="btn" data-act="giveup">直接看答案</button></div>`;
+    h+=resultFoot();
   }
   if(q.type==='diagram'){
     const H=+q.h||60,num=new Map(cur.order.map((bi,j)=>[bi,j+1]));
@@ -438,15 +458,15 @@ function renderCard(anim){
     h+='</div></div>';
     if(q.legend)h+=`<div class="legend">${q.legend.map(l=>`<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="currentColor" stroke-width="2" ${l.dashed?'stroke-dasharray="5 3"':''}/></svg>${esc(l.label)}</span>`).join('')}</div>`;
     h+=`<div class="dans">${cur.order.map((bi,j)=>{const b=dItem(q,bi),res=cur.checked?(ok(cur.vals[bi],b.label)?'ok':'no'):'';return `<label class="drow ${res}"><span class="bn">${j+1}</span><input data-d="${bi}" value="${esc(cur.vals[bi]||'')}" ${cur.checked?'readonly':''} aria-label="第 ${j+1} 格">${res==='no'?`<span class="fix">${esc(b.label)}</span>`:''}</label>`}).join('')}</div>`;
-    h+=cur.checked?gradeBtns(cur.ok):`<div class="btns"><button class="btn pri" data-act="check">對答案</button><button class="btn" data-act="giveup">直接看答案</button></div>`;
+    h+=resultFoot();
   }
   el.innerHTML=h;
   if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}
 }
-function gradeBtns(ok){
-  const msg=ok==null?'':`<p style="margin:16px 0 0;font-weight:700;color:${ok?'var(--ok)':'var(--acc)'}">${ok?'全部答對！':'有錯的地方，紅字是正確答案。'}</p>`;
-  const src=cur&&cur.q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(cur.q.src)}</p>`:'';
-  return msg+src+`<div class="btns"><button class="btn good ${ok===true?'hint':''}" data-act="good">記住了</button><button class="btn bad ${ok===false?'hint':''}" data-act="again">還不熟</button></div>`;
+function resultFoot(){
+  if(!cur.checked)return `<div class="fliphint">作答後點卡片空白處對答案</div>`;
+  const src=cur.q.src?`<p class="sub" style="margin:10px 0 0">出處：${esc(cur.q.src)}</p>`:'';
+  return `<p style="margin:16px 0 0;font-weight:700;color:${cur.ok?'var(--ok)':'var(--acc)'}">${cur.ok?'全部答對！':'有錯的地方，紅字是正確答案。'}</p>${src}<div class="fliphint">點卡片空白處翻回作答</div>`;
 }
 function check(){
   const q=cur.q;
@@ -454,23 +474,29 @@ function check(){
   else if(q.type==='diagram')cur.ok=[...cur.hide].every(k=>ok(cur.vals[k],dItem(q,k).label));
   else if(cur.mode==='fill')cur.ok=[...cur.hide].every(i=>ok(cur.vals[i],q.nodes[i].label));
   else cur.ok=cur.placed.every((p,i)=>p===i);
-  if(q.type==='table')for(const k of cur.blank){const[r,c]=k.split(',');recCell(q,k,ok(cur.vals[k],q.rows[r][c]))}
+  if(!cur.recorded){if(q.type==='table')for(const k of cur.blank){const[r,c]=k.split(',');recCell(q,k,ok(cur.vals[k],q.rows[r][c]))}
   else if(q.type==='diagram')for(const k of cur.hide)recCell(q,k,ok(cur.vals[k],dItem(q,k).label));
   else if(q.type==='cycle'){if(cur.mode==='fill')for(const i of cur.hide)recCell(q,'n'+i,ok(cur.vals[i],q.nodes[i].label));else cur.placed.forEach((p,i)=>{if(i>0)recCell(q,'n'+i,p===i)})}
-  save('prog');
-  cur.checked=true;renderCard();
+  save('prog')}
+  cur.checked=true;cur.recorded=true;renderCard();
 }
 function grade(good){
   const p=P(cur.q.id);sess.n++;
   if(good){p.lv=Math.min(5,p.lv+1);p.right++;sess.ok++;p.bad=false}else{p.lv=0;p.wrong++;p.bad=true}
   p.last=Date.now();save('prog');next();
 }
+function flip(){if(!cur)return;const el=$('#card');
+  if(cur.q.type==='qa')cur.revealed=!cur.revealed;else if(cur.checked)cur.checked=false;else{check();}
+  renderCard();el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
 $('#card').addEventListener('click',e=>{
-  const t=e.target.closest('[data-act],[data-pool],[data-slot]');if(!t||!cur)return;
+  if(!cur)return;
+  if(e.target.closest('input,textarea,select,label,.zoom,.chip'))return;
+  const t=e.target.closest('[data-act],[data-pool],[data-slot]');
+  if(!t){if(window.getSelection&&String(window.getSelection()).length)return;flip();return}
   if(t.dataset.pool!=null){const k=+t.dataset.pool,i=cur.placed.indexOf(null);if(i<0)return;cur.placed[i]=k;cur.pool=cur.pool.filter(x=>x!==k);renderCard();return}
   if(t.dataset.slot!=null){const i=+t.dataset.slot,p=cur.placed[i];if(p!=null){cur.placed[i]=null;cur.pool.push(p);renderCard()}return}
   const a=t.dataset.act;
-  if(a==='reveal'){cur.revealed=true;renderCard()}
+  if(a==='pick'){openJump();return}
   if(a==='zoom'){cur.big=!cur.big;renderCard()}
   if(a==='known'){const p=P(cur.q.id);p.lv=p.lv>=3?0:3;p.bad=false;save('prog');renderCard()}
   if(a==='check')check();
@@ -509,7 +535,8 @@ function applyRange(r){const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join()
 function commitRangeInput(){const el=$('#rangeIn');if(!el)return true;const v=el.value.trim();if(!v){applyRange(null);return true}const r=parseRange(v,base().length);if(r===null||!r.length){$('#rangeHint').textContent='看不懂這個範圍，請輸入像「1-7」或「1-7, 12」的格式';$('#rangeHint').style.color='var(--acc)';return false}applyRange(r);return true}
 function openJump(){renderJump();$('#jump').hidden=false;$('#sheetBg').hidden=false;const c=$('#jump .gn.cur');if(c)c.scrollIntoView({block:'center'})}
 function closeJump(){if(!$('#jump').hidden)commitRangeInput();rEdit=false;$('#jump').hidden=true;$('#sheetBg').hidden=true}
-$('#numQ').addEventListener('click',openJump);
+$('#goodQ').addEventListener('click',()=>{if(cur)grade(true)});
+$('#badQ').addEventListener('click',()=>{if(!cur)return;if(cur.q.type!=='qa'&&!cur.recorded){const v=cur.checked;check();cur.checked=v}grade(false)});
 $('#rangeEdit').addEventListener('click',openJump);
 $('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
 $('#jump').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rangeIn'){e.preventDefault();e.target.blur()}});
