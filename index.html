@@ -185,9 +185,9 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <label for="fOrder" style="margin-top:0">出題順序</label>
       <select id="fOrder" aria-label="出題順序" ><option value="seq">依題號順序（預設）</option><option value="rand">隨機出題</option></select>
       <p class="help">依題號順序：照題庫順序一題一題來。隨機出題：答錯的題目會比較常出現。</p>
-      <label for="fBlank">出題位置（表格、循環圖、組織圖）</label>
-      <select id="fBlank" aria-label="出題位置"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯的位置</option></select>
-      <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯的位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
+      <label for="fBlank">出題方式（表格、循環圖、組織圖）</label>
+      <select id="fBlank" aria-label="出題方式"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯位置</option></select>
+      <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
     </div>
     <div class="panel">
       <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
