@@ -185,9 +185,9 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <label for="fOrder" style="margin-top:0">出題順序</label>
       <select id="fOrder" aria-label="出題順序" ><option value="seq">依題號順序（預設）</option><option value="rand">隨機出題</option></select>
       <p class="help">依題號順序：照題庫順序一題一題來。隨機出題：答錯的題目會比較常出現。</p>
-      <label for="fBlank">挖空方式（表格、循環圖、組織圖）</label>
-      <select id="fBlank" aria-label="挖空方式" ><option value="smart">優先挖空常錯的位置</option><option value="all">每次全部挖空</option></select>
-      <p class="help">優先挖空常錯的位置：第一次全部挖空，之後一定挖上次答錯的格子，其餘挑常錯的補足。每次全部挖空：每次都把所有格子挖空。</p>
+      <label for="fBlank">出題位置（表格、循環圖、組織圖）</label>
+      <select id="fBlank" aria-label="出題位置"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯的位置</option></select>
+      <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯的位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
     </div>
     <div class="panel">
       <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
@@ -228,7 +228,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
    "keepFirst":true,"ratio":0.5},
   {"type":"cycle","subject":"bio","title":"循環名稱","center":"中心字",
    "nodes":[{"label":"節點","note":"說明"}],"mode":"mix"}]}</pre>
-<p>ratio：表格挖空比例（1＝全部）。mode：fill 填空、order 排順序、mix 隨機。</p></details>
+<p>ratio：表格出題比例（1＝全部）。mode：fill 填空、order 排順序、mix 隨機。</p></details>
   </section>
 </main>
 
@@ -304,7 +304,7 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={blank:ls.get('rc-blank')==='all'?'all':'smart',skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
+let filt={blank:ls.get('rc-blank')==='smart'?'smart':'all',skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
@@ -620,8 +620,8 @@ function openEditor(q){
   <div data-for="table cycle diagram"><label for="eTitle">標題</label><input type="text" id="eTitle" value="${esc(q&&q.type!=='qa'?q.title:'')}" placeholder="例如：細胞胞器與功能"></div>
   <div data-for="table"><label for="eTable">表格內容</label><textarea id="eTable" style="min-height:160px" placeholder="胞器 | 功能 | 存在於&#10;粒線體 | 產生 ATP | 動植物細胞">${esc(tableTxt)}</textarea>
    <p class="help">第一行是欄位名稱，之後每行一列。欄位用 | 或 Tab 分隔，欄數每題可以不同。合併儲存格：填 &lt; 和左邊那格合併，填 ^ 和上面那格合併。從 Excel 複製貼上也可以。</p>
-   <div class="row"><label class="check"><input type="checkbox" id="eKeep" ${!q||q.keepFirst!==false?'checked':''}>第一欄當提示，不挖空</label>
-   <div><label for="eRatio">挖空比例</label><select id="eRatio">${[[.3,'約 30%'],[.5,'約一半'],[.7,'約 70%'],[1,'全部挖空']].map(([v,l])=>`<option value="${v}" ${(q&&+q.ratio===v)||(!q&&v===.5)?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
+   <div class="row"><label class="check"><input type="checkbox" id="eKeep" ${!q||q.keepFirst!==false?'checked':''}>第一欄當提示，不出題</label>
+   <div><label for="eRatio">出題比例</label><select id="eRatio">${[[.3,'約 30%'],[.5,'約一半'],[.7,'約 70%'],[1,'全部出題']].map(([v,l])=>`<option value="${v}" ${(q&&+q.ratio===v)||(!q&&v===.5)?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
   <div data-for="cycle"><label for="eCenter">中心文字（可不填）</label><input type="text" id="eCenter" value="${esc(q&&q.type==='cycle'?q.center||'':'')}">
    <label for="eNodes">步驟（依順序，每行一個）</label><textarea id="eNodes" placeholder="計畫 | Plan&#10;執行 | Do&#10;檢查 | Check&#10;行動 | Act">${esc(cycTxt)}</textarea>
    <p class="help">要加說明就在 | 後面寫，說明會當作提示顯示。最後一步會自動接回第一步。</p>
