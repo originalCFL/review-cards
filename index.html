@@ -62,9 +62,12 @@ table.qt.ctr td{text-align:center;vertical-align:middle}
 table.qt{border-collapse:collapse;width:100%;font-size:15px}
 .qt th{background:var(--bar);color:#f3f3f3;text-align:left;padding:9px 10px;font-weight:700;white-space:nowrap}
 .qt td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;min-width:90px}
-.qt input,.node input{width:100%;font:inherit;font-size:16px;padding:6px 8px;border:1.5px dashed var(--mut);border-radius:8px;background:light-dark(#fffbe8,#262414);color:var(--ink)}
-td.ok,.node.ok{background:var(--okbg)}td.ok input,.node.ok input{border-color:var(--ok)}
-td.no,.node.no{background:var(--badbg)}td.no input,.node.no input{border-color:var(--acc)}
+.ta{display:block;resize:none;overflow:hidden;line-height:1.3;min-height:36px;white-space:pre-wrap;overflow-wrap:anywhere}
+.node .ta{text-align:center;padding:4px 2px;font-weight:700}
+.node:has(.ta){padding:4px}
+.qt textarea,.node textarea,.qt input,.node input{width:100%;font:inherit;font-size:16px;padding:6px 8px;border:1.5px dashed var(--mut);border-radius:8px;background:light-dark(#fffbe8,#262414);color:var(--ink)}
+td.ok,.node.ok{background:var(--okbg)}td.ok textarea,.node.ok textarea,td.ok input,.node.ok input{border-color:var(--ok)}
+td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no input,.node.no input{border-color:var(--acc)}
 .fix{display:block;color:var(--acc);font-weight:700;font-size:14px;margin-top:3px}
 .dg{position:relative;min-width:0;container-type:inline-size;margin:4px 0}
 .dgw.big .dg{min-width:680px}
@@ -405,6 +408,7 @@ function cardHead(q){
   const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
   return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i>=0?`${i+1}/${B.length}`:'–'} <small>▾</small></button><div class="cstat"><span class="tag">${esc(lab(q))}</span>${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
 }
+function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function renderCard(anim){
   const el=$('#card');stat();updNav();
   if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」新增第一題吧。'}</div>`;return}
@@ -425,7 +429,7 @@ function renderCard(anim){
       const ev=x=>q.ctr?esc(x).replace(/ /g,'<br>'):esc(x);
       if(!cur.blank.has(k)){h+=`<td${cs}>${ev(v)}</td>`;return}
       const res=cur.checked?(ok(cur.vals[k],v)?'ok':'no'):'';
-      h+=`<td class="${res}"${cs}><input data-k="${k}" value="${esc(cur.vals[k]||'')}" ${cur.checked?'readonly':''} aria-label="${esc(q.headers[ci]||'')}">${res==='no'?`<span class="fix">${ev(v)}</span>`:''}</td>`;
+      h+=`<td class="${res}"${cs}><textarea class="ta" rows="1" data-k="${k}" ${cur.checked?'readonly':''} aria-label="${esc(q.headers[ci]||'')}">${esc(cur.vals[k]||'')}</textarea>${res==='no'?`<span class="fix">${ev(v)}</span>`:''}</td>`;
     });h+='</tr>'});
     h+='</tbody></table></div>';
     h+=resultFoot();
@@ -440,7 +444,7 @@ function renderCard(anim){
         const nd=q.nodes[i];
         if(!cur.hide.has(i)){h+=`<div class="node" style="${st}">${esc(nd.label)}${nd.note?`<span class="nt">${esc(nd.note)}</span>`:''}</div>`;continue}
         const res=cur.checked?(ok(cur.vals[i],nd.label)?'ok':'no'):'';
-        h+=`<div class="node ${res}" style="${st}"><input data-i="${i}" value="${esc(cur.vals[i]||'')}" ${cur.checked?'readonly':''} aria-label="第 ${i+1} 步">${nd.note?`<span class="nt">${esc(nd.note)}</span>`:''}${res==='no'?`<span class="fix">${esc(nd.label)}</span>`:''}</div>`;
+        h+=`<div class="node ${res}" style="${st}"><textarea class="ta" rows="1" data-i="${i}" ${cur.checked?'readonly':''} aria-label="第 ${i+1} 步">${esc(cur.vals[i]||'')}</textarea>${nd.note?`<span class="nt">${esc(nd.note)}</span>`:''}${res==='no'?`<span class="fix">${esc(nd.label)}</span>`:''}</div>`;
       }else{
         const p=cur.placed[i],res=cur.checked&&i>0?(p===i?'ok':'no'):'';
         h+=`<div class="node ${i?'slot':''} ${p==null?'empty':''} ${res}" style="${st}" ${i&&!cur.checked?`data-slot="${i}" role="button" tabindex="0"`:''}><span class="no-n">${i+1}</span>${p==null?'點選放入':esc(q.nodes[p].label)}${res==='no'?`<span class="fix">${esc(q.nodes[i].label)}</span>`:''}</div>`;
@@ -469,6 +473,7 @@ function renderCard(anim){
     h+=resultFoot();
   }
   el.innerHTML=h;
+  el.querySelectorAll('.ta').forEach(fit);
   if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}
 }
 function resultFoot(){
@@ -512,8 +517,8 @@ $('#card').addEventListener('click',e=>{
   if(a==='good')grade(true);
   if(a==='again')grade(false);
 });
-$('#card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.slot!=null)e.target.click();else if(e.key==='Enter'&&e.target.matches('input')&&cur&&!cur.checked)check()});
-$('#card').addEventListener('input',e=>{const t=e.target;if(!cur)return;if(t.dataset.k)cur.vals[t.dataset.k]=t.value;if(t.dataset.i!=null)cur.vals[t.dataset.i]=t.value;if(t.dataset.d!=null)cur.vals[t.dataset.d]=t.value});
+$('#card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.slot!=null)e.target.click();else if(e.key==='Enter'&&e.target.matches('input,textarea')&&cur&&!cur.checked){e.preventDefault();check()}});
+$('#card').addEventListener('input',e=>{const t=e.target;if(!cur)return;if(t.classList.contains('ta'))fit(t);if(t.dataset.k)cur.vals[t.dataset.k]=t.value;if(t.dataset.i!=null)cur.vals[t.dataset.i]=t.value;if(t.dataset.d!=null)cur.vals[t.dataset.d]=t.value});
 $('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;sess={n:0,ok:0};renderFilters();cur=null;next()}});
 $('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();cur=null;next()}});
 $('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;next()});
