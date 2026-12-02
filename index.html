@@ -75,15 +75,15 @@ td.no,.node.no{background:var(--badbg)}td.no input,.node.no input{border-color:v
 .dbox.group{border:1.5px dashed var(--mut);border-radius:12px;align-items:flex-end;padding-bottom:5px;color:var(--mut)}
 .dbox.frame{border:1.5px solid var(--ink);border-radius:4px}
 .dbox.text{font-weight:500}
-.dbox.vert{writing-mode:vertical-rl;letter-spacing:.12em}
+.dbox.vert{writing-mode:vertical-rl;letter-spacing:0;line-height:1.05;padding:2px 0}
 .dbox.blank{background:light-dark(#fffbe8,#262414);border:1.5px dashed var(--acc)}
-.dbox.group.blank{background:none}
+.dbox.group.blank,.dbox.group.blank.ok,.dbox.group.blank.no{background:none}
 .dbox.blank.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.dbox.blank.no{background:var(--badbg);color:var(--acc)}
 .bn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;}
 .dbox .bn{width:clamp(13px,3.4cqw,22px);height:clamp(13px,3.4cqw,22px);font-size:clamp(9px,2cqw,12px)}
 .bn{border-radius:50%;background:var(--acc);color:#fff;font-size:12px;writing-mode:horizontal-tb;letter-spacing:0}
 .dlab.blank{color:var(--acc)}.dlab.blank.ok{color:var(--ok)}
-.dlab{position:absolute;transform:translate(-50%,-50%);font-size:clamp(8px,1.9cqw,14px);font-weight:700;padding:0 3px;white-space:nowrap}
+.dlab{position:absolute;z-index:2;transform:translate(-50%,-50%);background:var(--card);border-radius:4px;line-height:1.2;font-size:clamp(8px,1.9cqw,14px);font-weight:700;padding:0 3px;white-space:nowrap}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}.legend span{display:flex;align-items:center;gap:6px}
 .dans{display:grid;gap:8px;margin-top:14px}
 .drow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;font-weight:500;font-size:16px}
