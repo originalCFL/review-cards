@@ -484,8 +484,9 @@ function renderJump(){
   $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
   <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
-   <div class="row" style="margin-top:8px"><input type="text" id="rangeIn" enterkeyhint="done" placeholder="例如 1-7 或 1-7, 12, 15" value="${esc(R?fmtRange(rangeMap[rKey()]).replace(/～/g,'-').replace(/、/g,', '):'')}">${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
-   <p class="help" id="rangeHint" style="margin:6px 0 0">${rEdit?'點下方題號可加入或移除，設好後按「關閉」。':'點輸入框後，也可以直接點下方題號加入範圍。'}</p>
+   <div class="row" style="margin-top:8px"><input type="text" id="rangeIn" enterkeyhint="done" placeholder="例如 1-7 或 1-7, 12, 15" value="${esc(R?fmtRange(rangeMap[rKey()]).replace(/～/g,'-').replace(/、/g,', '):'')}"></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm ${rEdit?'pri':''}" data-redit style="flex:0 0 auto">${rEdit?'完成選取':'點題號選範圍'}</button>${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
+   <p class="help" id="rangeHint" style="margin:6px 0 0">${rEdit?'點下方題號加入或移除，選好按「完成選取」。':'直接輸入題號，或按「點題號選範圍」用點的。'}</p>
    </div>
   <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=R&&!R.has(i+1)?'out':'';return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rEdit&&R&&R.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
   <div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題都標為已熟</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>
@@ -500,7 +501,6 @@ $('#numQ').addEventListener('click',openJump);
 $('#rangeEdit').addEventListener('click',openJump);
 $('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
 $('#jump').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rangeIn'){e.preventDefault();e.target.blur()}});
-$('#jump').addEventListener('focusin',e=>{if(e.target.id==='rangeIn'&&!rEdit){rEdit=true;$('#jTitle').textContent='點題號加入或移除範圍';$('#rangeHint').textContent='點下方題號可加入或移除，設好後按「關閉」。'}});
 $('#jump').addEventListener('focusout',e=>{if(e.target.id==='rangeIn')setTimeout(commitRangeInput,0)});
 $('#sheetBg').addEventListener('click',closeJump);
 $('#prevQ').addEventListener('click',goPrev);
@@ -512,7 +512,8 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,sele
 $('#jump').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const B=base();
   if(t.hasAttribute('data-jclose')){closeJump();return}
-  if(t.hasAttribute('data-rclear')){applyRange(null);renderJump();return}
+  if(t.hasAttribute('data-redit')){if(commitRangeInput()){rEdit=!rEdit;renderJump()}return}
+  if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
   if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
   if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();if(cur)renderCard();return}
