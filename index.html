@@ -100,6 +100,7 @@ td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no in
 .card{display:flex;flex-direction:column;min-height:min(62vh,560px);cursor:pointer;-webkit-user-select:none;user-select:none}
 .card input,.card .scroll{cursor:auto}
 .card,.card *{-webkit-tap-highlight-color:transparent}
+html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{animation:none}
 .card.flipwrap{background:none;border:0;padding:0;box-shadow:none;min-height:0;display:block;perspective:1400px;overflow:visible}
 .flipper{display:grid;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.45,.05,.25,1)}
 .flipper.on{transform:rotateY(180deg)}
@@ -188,6 +189,10 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <label for="fBlank">出題方式（表格、循環圖、組織圖）</label>
       <select id="fBlank" aria-label="出題方式"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯位置</option></select>
       <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
+    </div>
+    <div class="panel">
+      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="calmOn">減少動態效果</label>
+      <p class="help">開啟後，翻面和換題都不播放動畫，直接切換，比較不會暈。手機系統的「減少動態效果」開著時，也會自動停用動畫。</p>
     </div>
     <div class="panel">
       <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
@@ -576,7 +581,7 @@ $('#jump').addEventListener('click',e=>{
   if(t.hasAttribute('data-redit')){if(commitRangeInput()){rEdit=!rEdit;renderJump()}return}
   if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
   if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
-  if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'})}return}
   if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();if(cur)renderCard();return}
   if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
 });
@@ -634,7 +639,7 @@ function openEditor(q){
   sync();$('#eType').addEventListener('change',sync);
   $('#eCancel').addEventListener('click',()=>{E.hidden=true;editing=null});
   $('#eSave').addEventListener('click',saveEditor);
-  E.scrollIntoView({behavior:'smooth',block:'start'});
+  E.scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'});
 }
 function saveEditor(){
   const type=$('#eType').value,subject=$('#eSub').value,msg=$('#eMsg');
@@ -714,6 +719,8 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
  document.addEventListener('pointerdown',()=>{if(want&&!wl)lock()},{passive:true});
  lock();}
+{const set=v=>document.documentElement.classList.toggle('calm',v);let v=ls.get('rc-calm')===true;set(v);$('#calmOn').checked=v;
+ $('#calmOn').addEventListener('change',e=>{ls.set('rc-calm',e.target.checked);set(e.target.checked)})}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
