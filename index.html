@@ -137,7 +137,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   <section id="review" class="view on">
     <div class="chips" id="fSub"></div>
     <div class="chips" id="fType"></div>
-    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
+    <div class="meta"><span id="stat"></span><span class="row" style="flex:0 1 auto;gap:12px"><select id="fBlank" aria-label="挖空方式" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="smart">挖空：優先常錯</option><option value="all">挖空：全部</option></select><select id="fOrder" aria-label="出題順序" style="width:auto;padding:6px 10px;flex:0 0 auto"><option value="seq">依題號順序</option><option value="rand">隨機出題</option></select><button class="btn sm" id="restart" style="flex:0 0 auto">從第 1 題開始</button><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fWrong">只複習錯題</label><label class="check" style="margin:0;flex:0 0 auto"><input type="checkbox" id="fSkip">跳過已熟</label></span></div>
     <div class="card" id="card"></div>
     <div class="cnav" id="cnav"><button class="btn" id="prevQ" aria-label="上一題">‹ 上一題</button><button class="btn numb" id="numQ" aria-label="選擇題號">– / –</button><button class="btn" id="nextQ" aria-label="下一題">下一題 ›</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
@@ -252,7 +252,7 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
+let filt={blank:ls.get('rc-blank')==='all'?'all':'smart',skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
@@ -285,19 +285,25 @@ function pick(){
   return p[p.length-1];
 }
 const dItem=(q,k)=>k[0]==='b'?q.boxes[+k.slice(1)]:q.edges[+k.slice(1)];
+function chooseBlanks(q,cand,ratio){
+  const st=(prog[q.id]||{}).cells||{};
+  if(filt.blank==='all'||!cand.some(k=>st[k]))return new Set(cand);
+  const n=ratio>=1?cand.length:Math.max(1,Math.round(cand.length*ratio));
+  const must=cand.filter(k=>st[k]&&st[k].bad);
+  const rest=shuffle(cand.filter(k=>!must.includes(k))).sort((a,b)=>((st[b]||{}).w||0)-((st[a]||{}).w||0));
+  return new Set([...must,...rest.slice(0,Math.max(0,n-must.length))]);
+}
+function recCell(q,k,good){const p=P(q.id);p.cells=p.cells||{};const c=p.cells[k]||(p.cells[k]={w:0,r:0});if(good){c.r++;c.bad=false}else{c.w++;c.bad=true}}
 function build(q){
   const c={q,checked:false,vals:{},revealed:false};
   if(q.type==='table'){
     const cand=[];
     q.rows.forEach((row,r)=>row.forEach((v,ci)=>{if(v!==null&&v!=='^'&&String(v).trim()&&!(q.keepFirst&&ci===0))cand.push(r+','+ci)}));
-    const ratio=+q.ratio||.5;
-    const n=ratio>=1?cand.length:Math.max(1,Math.round(cand.length*ratio));
-    c.blank=new Set(shuffle(cand).slice(0,n));
+    c.blank=chooseBlanks(q,cand,+q.ratio||.5);
   }
   if(q.type==='diagram'){
     const el=[...q.boxes.map((b,i)=>b.label&&b.blank!==false&&((b.style||'box')==='box'||b.blank===true)?'b'+i:null),...(q.edges||[]).map((e,i)=>e.label&&e.blank!==false?'e'+i:null)].filter(Boolean);
-    const n=Math.max(1,Math.round(el.length*(+q.ratio||.4)));
-    c.hide=new Set(shuffle(el).slice(0,n));
+    c.hide=chooseBlanks(q,el,+q.ratio||.4);
     const pos=k=>{const o=dItem(q,k);return k[0]==='b'?[o.y,o.x]:[o.ly-1,o.lx]};
     c.order=[...c.hide].sort((a,b)=>{const A=pos(a),B=pos(b);return (A[0]-B[0])||(A[1]-B[1])});
   }
@@ -305,7 +311,7 @@ function build(q){
     const n=q.nodes.length;
     c.mode=q.mode==='mix'?(Math.random()<.5?'fill':'order'):(q.mode||'fill');
     if(n<3)c.mode='fill';
-    if(c.mode==='fill')c.hide=new Set(shuffle([...Array(n).keys()]).slice(0,Math.max(1,Math.round(n/2))));
+    if(c.mode==='fill')c.hide=new Set([...chooseBlanks(q,[...Array(n).keys()].map(i=>'n'+i),.5)].map(k=>+k.slice(1)));
     else{c.placed=[0,...Array(n-1).fill(null)];c.pool=shuffle([...Array(n).keys()].slice(1))}
   }
   return c;
@@ -419,6 +425,10 @@ function check(){
   else if(q.type==='diagram')cur.ok=[...cur.hide].every(k=>ok(cur.vals[k],dItem(q,k).label));
   else if(cur.mode==='fill')cur.ok=[...cur.hide].every(i=>ok(cur.vals[i],q.nodes[i].label));
   else cur.ok=cur.placed.every((p,i)=>p===i);
+  if(q.type==='table')for(const k of cur.blank){const[r,c]=k.split(',');recCell(q,k,ok(cur.vals[k],q.rows[r][c]))}
+  else if(q.type==='diagram')for(const k of cur.hide)recCell(q,k,ok(cur.vals[k],dItem(q,k).label));
+  else if(q.type==='cycle'){if(cur.mode==='fill')for(const i of cur.hide)recCell(q,'n'+i,ok(cur.vals[i],q.nodes[i].label));else cur.placed.forEach((p,i)=>{if(i>0)recCell(q,'n'+i,p===i)})}
+  save('prog');
   cur.checked=true;renderCard();
 }
 function grade(good){
@@ -448,6 +458,8 @@ $('#fOrder').value=filt.order;
 $('#fOrder').addEventListener('change',e=>{filt.order=e.target.value;ls.set('rc-order',filt.order);$('#restart').hidden=filt.order==='rand';cur=null;next()});
 $('#restart').hidden=filt.order==='rand';
 $('#fSkip').checked=filt.skip;
+$('#fBlank').value=filt.blank;
+$('#fBlank').addEventListener('change',e=>{filt.blank=e.target.value;ls.set('rc-blank',filt.blank);if(cur){cur=build(cur.q);renderCard(true)}});
 $('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-skip',filt.skip);cur=null;next()});
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
@@ -472,7 +484,7 @@ $('#jump').addEventListener('click',e=>{
   if(t.hasAttribute('data-jclose')){closeJump();return}
   if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();if(cur)renderCard();return}
-  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0});save('prog');stat();renderJump();if(cur)renderCard()}
+  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
 });
 $('#restart').addEventListener('click',()=>{cur=null;next(true)});
 
@@ -588,7 +600,7 @@ $('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!a
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
-  if(b.dataset.v==='io')renderIO();if(b.dataset.v==='review'&&!cur)next();});
+  if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'&&!cur)next();});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
