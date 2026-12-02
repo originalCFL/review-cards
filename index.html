@@ -156,17 +156,17 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   </section>
 
   <section id="io" class="view">
-    <h2>匯出題庫</h2>
-    <p class="help">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
-    <textarea id="exp" readonly></textarea>
-    <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
-    <p class="help">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾下載備份。</p>
     <h2>匯入題庫</h2>
     <div class="btns" style="margin:0 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
     <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
     <div class="btns"><button class="btn pri" id="update">更新題庫（保留進度）</button><button class="btn" id="merge">新增匯入</button><button class="btn" id="replace">取代全部</button></div>
     <p class="help">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
     <p class="help" id="impMsg"></p>
+    <h2>匯出題庫</h2>
+    <p class="help">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
+    <textarea id="exp" readonly></textarea>
+    <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
+    <p class="help">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾下載備份。</p>
     <details><summary>題庫格式說明（可以請 Claude 幫你把講義轉成這個格式）</summary>
 <pre>{"subjects":[{"id":"bio","name":"生物"}],
  "questions":[
