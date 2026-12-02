@@ -27,7 +27,7 @@
 --badbg:light-dark(#fde8e8,#3a1a1b);--bar:light-dark(#1a1d22,#0b0d10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body,button,input,select,textarea,label,a,.card,.sheet{touch-action:manipulation}
+*,*::before,*::after{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 header{background:var(--bar);color:#f3f3f3;padding:14px max(4vw,14px) 0}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:880px;margin:auto}
@@ -636,6 +636,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
   if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'&&!cur)next();});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
+{let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');if(t)t.click()}last=now},{passive:false})}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
