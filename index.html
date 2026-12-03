@@ -137,6 +137,17 @@ body.listening #cnav{display:none}
 .lb svg{width:28px;height:28px}#lPlay{width:68px;height:68px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#lPlay svg{width:30px;height:30px}
 .more svg{width:22px;height:22px;display:block}#listenBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-weight:700;font-size:16px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast[hidden]{display:none}
+.jfirst{display:inline-flex;align-items:center;gap:4px}.jfirst svg{width:16px;height:16px}
+.ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
+.pgroup{padding:16px 18px 6px;margin:0 0 14px}
+.gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pitem{padding:12px 0;border-bottom:1px solid var(--line)}.pitem:last-of-type{border-bottom:0}
+.plabel{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:0 0 8px;min-height:32px}.check.plabel{margin:0}
+.plabel input[type=checkbox]{width:22px;height:22px;flex:none}
+.pnote{font-size:13px;font-weight:500;color:var(--mut)}
+.phelp{font-size:14px;line-height:1.55;color:var(--mut);margin:6px 0 0}.check.plabel+.phelp{margin-left:32px}
+.pwarn{font-weight:700}.pwarn:empty{display:none}
+#pref select{font-size:16px}
 .cnav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
@@ -199,39 +210,45 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   </section>
 
   <section id="pref" class="view">
-    <h2>個人化設定</h2>
-    <div class="panel">
-      <strong style="font-size:17px">練習篩選</strong>
-      <div style="display:grid;gap:6px;margin-top:8px"><label class="check" style="margin:0;font-size:16px;font-weight:700"><input type="checkbox" id="fWrong">只複習錯題</label>
-      <p class="help" style="margin:0 0 6px 28px">只出上次答錯（紅色）的題目。</p><label class="check" style="margin:0;font-size:16px;font-weight:700"><input type="checkbox" id="fSkip">跳過已熟</label>
-      <p class="help" style="margin:0 0 0 28px">略過標成已熟（綠色）的題目。</p></div>
+    <h2 class="ptitle">個人化設定</h2>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">練習篩選</h3>
+      <div class="pitem"><label class="check plabel"><input type="checkbox" id="fWrong">只複習錯題</label>
+        <p class="phelp">只出上次答錯（紅色）的題目。</p></div>
+      <div class="pitem"><label class="check plabel"><input type="checkbox" id="fSkip">跳過已熟</label>
+        <p class="phelp">略過標成已熟（綠色）的題目。</p></div>
     </div>
-    <div class="panel">
-      <label for="fOrder" style="margin-top:0">出題順序</label>
-      <select id="fOrder" aria-label="出題順序" ><option value="seq">依題號順序（預設）</option><option value="rand">隨機出題</option></select>
-      <p class="help">依題號順序：照題庫順序一題一題來。隨機出題：答錯的題目會比較常出現。</p>
-      <label for="fBlank">出題方式（表格、循環圖、組織圖）</label>
-      <select id="fBlank" aria-label="出題方式"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯位置</option></select>
-      <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">出題</h3>
+      <div class="pitem"><label class="plabel" for="fOrder">出題順序</label>
+        <select id="fOrder"><option value="seq">依題號順序（預設）</option><option value="rand">隨機出題</option></select>
+        <p class="phelp">依題號順序：照題庫順序一題一題來。隨機出題：答錯的題目會比較常出現。</p></div>
+      <div class="pitem"><label class="plabel" for="fBlank">出題方式<span class="pnote">表格、循環圖、組織圖</span></label>
+        <select id="fBlank"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯位置</option></select>
+        <p class="phelp">每次全部出題：每個可考的位置都要作答。優先出常錯位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足。</p></div>
     </div>
-    <div class="panel">
-      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="ttsOn">翻面時自動朗讀答案</label>
-      <p class="help">問答題翻到答案那面時，自動用語音念出答案。不開也可以在答案那面點「朗讀答案」。iPhone 開著靜音模式時可能聽不到聲音。</p>
-      <label for="ttsRate">朗讀速度</label>
-      <select id="ttsRate"><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select>
-      <label for="thinkSec">聽讀的思考時間</label>
-      <select id="thinkSec"><option value="0">不停頓</option><option value="3">3 秒（預設）</option><option value="5">5 秒</option><option value="10">10 秒</option></select>
-      <p class="help">聽讀模式念完題目後，停多久再念答案。答案念完後才會開始計算下一題。</p>
-      <p class="help" id="ttsMsg"></p>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">語音朗讀</h3>
+      <div class="pitem"><label class="check plabel"><input type="checkbox" id="ttsOn">翻面時自動朗讀答案</label>
+        <p class="phelp">問答題翻到答案那面時自動念出答案。不開也可以在答案那面點「朗讀答案」。iPhone 開著靜音模式時可能聽不到聲音。</p></div>
+      <div class="pitem"><label class="plabel" for="ttsRate">朗讀速度</label>
+        <select id="ttsRate"><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select></div>
+      <div class="pitem"><label class="plabel" for="thinkSec">聽讀的思考時間</label>
+        <select id="thinkSec"><option value="0">不停頓</option><option value="3">3 秒（預設）</option><option value="5">5 秒</option><option value="10">10 秒</option></select>
+        <p class="phelp">聽讀模式念完題目後，停多久再念答案。答案念完後才開始計算下一題。</p></div>
+      <p class="phelp pwarn" id="ttsMsg"></p>
     </div>
-    <div class="panel">
-      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="calmOn">減少動態效果</label>
-      <p class="help">開啟後，翻面和換題都不播放動畫，直接切換。手機系統的「減少動態效果」開著時，也會自動停用動畫。</p>
-    </div>
-    <div class="panel">
-      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
-      <p class="help">開著複習卡時，螢幕不會變暗或自動鎖定。切到其他 App、回主畫面或按電源鍵鎖定後會自動解除，回來時再自動開啟。開著會比較耗電。</p>
-      <p class="help" id="wakeMsg" style="font-weight:700"></p>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">畫面</h3>
+      <div class="pitem"><label class="check plabel"><input type="checkbox" id="calmOn">減少動態效果</label>
+        <p class="phelp">翻面和換題都不播放動畫，直接切換。手機系統的「減少動態效果」開著時也會自動停用動畫。</p></div>
+      <div class="pitem"><label class="check plabel"><input type="checkbox" id="wakeOn">螢幕保持亮著</label>
+        <p class="phelp">開著複習卡時螢幕不會變暗或自動鎖定。切到其他 App 或鎖定手機後自動解除，回來時再開啟。比較耗電。</p>
+        <p class="phelp pwarn" id="wakeMsg"></p></div>
     </div>
   </section>
 
@@ -593,7 +610,7 @@ $('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const R=rangeSet();
-  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><button class="btn sm" data-jfirst style="flex:0 0 auto">⤒ 跳到第 1 題</button><strong style="flex:1 1 auto;font-size:18px;text-align:center"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
+  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><button class="btn sm jfirst" data-jfirst style="flex:0 0 auto" aria-label="跳到第 1 題"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 12l10 7z" fill="currentColor"/><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>第 1 題</button><strong style="flex:1 1 auto;font-size:18px;text-align:center"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
   <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
    <div class="row" style="margin-top:8px"><input type="text" id="rangeIn" enterkeyhint="done" placeholder="例如 1-7 或 1-7, 12, 15" value="${esc(R?fmtRange(rangeMap[rKey()]).replace(/～/g,'-').replace(/、/g,', '):'')}"></div>
