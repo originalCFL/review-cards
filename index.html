@@ -123,13 +123,20 @@ html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{ani
 .cb.good{background:var(--ok);border-color:var(--ok);color:#fff}
 .cb.hint{outline:3px solid var(--hi);outline-offset:3px}
 .cb:disabled{opacity:.3}
-.tb{display:flex;gap:8px;align-items:center;margin-bottom:6px}
-.dd{flex:1 1 0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:15px;min-height:44px;cursor:pointer;min-width:0}
-.dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd b{font-size:18px;flex:none}.dd2{flex:.8 1 0}
+.tb{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.dd{flex:1 1 0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 10px 8px 13px;font:inherit;font-weight:700;font-size:15px;min-height:44px;cursor:pointer;min-width:0}
+.dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd b{font-size:15px;flex:none}.dd{flex:1.25 1 0}.dd2{flex:1 1 0}
 .more{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:900;cursor:pointer;position:relative;line-height:1}
 .dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--acc)}.dot[hidden]{display:none}
 .stat{margin:0 4px 8px;font-size:13px;color:var(--mut)}
 #subSheet .chips,#typeSheet .chips{gap:10px}#subSheet .chip,#typeSheet .chip{font-size:16px;padding:10px 18px}
+.lnav{position:sticky;bottom:0;z-index:5;padding:6px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 80%,transparent)}.lnav[hidden]{display:none}
+body.listening #cnav{display:none}
+.lstat{text-align:center;font-size:14px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.lrow{display:flex;justify-content:space-around;align-items:center}
+.lb svg{width:28px;height:28px}#lPlay{width:68px;height:68px;background:var(--ink);color:var(--bg);border-color:var(--ink)}#lPlay svg{width:30px;height:30px}
+.more svg{width:22px;height:22px;vertical-align:middle}#listenBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast[hidden]{display:none}
 .cnav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
@@ -178,10 +185,12 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 </header>
 <main>
   <section id="review" class="view on">
-    <div class="tb"><button class="dd" id="ddSub"><span id="ddSubT"></span><b>▾</b></button><button class="dd dd2" id="ddType"><span id="ddTypeT"></span><b>▾</b></button><button class="more" id="moreBtn" aria-label="練習選項">⋯<span class="dot" id="moreDot" hidden></span></button></div>
+    <div class="tb"><button class="dd" id="ddSub"><span id="ddSubT"></span><b>▾</b></button><button class="dd dd2" id="ddType"><span id="ddTypeT"></span><b>▾</b></button><button class="more" id="listenBtn" aria-label="聽讀模式"></button><button class="more" id="moreBtn" aria-label="練習選項">⋯<span class="dot" id="moreDot" hidden></span></button></div>
     <p class="stat" id="stat"></p>
     <div class="rangebar" id="rangeBar" hidden><span id="rangeTxt"></span><button class="btn sm" id="rangeEdit" style="flex:0 0 auto">修改</button><button class="btn sm" id="rangeOff" style="flex:0 0 auto">取消範圍</button></div>
     <div class="card" id="card"></div>
+    <div class="lnav" id="lnav" hidden><div class="lstat" id="lstat"></div><div class="lrow"><button class="cb arrow lb" id="lLoop"></button><button class="cb arrow lb" id="lPrev" aria-label="上一題"></button><button class="cb lb" id="lPlay"></button><button class="cb arrow lb" id="lNext" aria-label="下一題"></button><button class="cb arrow lb" id="lStop" aria-label="結束聽讀"></button></div></div>
+    <div class="toast" id="toast" hidden role="status"></div>
     <div class="cnav" id="cnav"><button class="cb arrow" id="prevQ" aria-label="上一題">←</button><button class="cb bad" id="badQ" aria-label="答錯，還不熟">✕</button><button class="cb good" id="goodQ" aria-label="答對，記住了">✓</button><button class="cb arrow" id="nextQ" aria-label="下一題">→</button></div>
     <div class="sheet-bg" id="sheetBg" hidden></div>
     <div class="sheet" id="jump" hidden role="dialog" aria-label="選擇題號"></div>
@@ -205,6 +214,9 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <p class="help">問答題翻到答案那面時，自動用語音念出答案。不開也可以在答案那面點「朗讀答案」。iPhone 開著靜音模式時可能聽不到聲音。</p>
       <label for="ttsRate">朗讀速度</label>
       <select id="ttsRate"><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select>
+      <label for="thinkSec">聽讀的思考時間</label>
+      <select id="thinkSec"><option value="0">不停頓</option><option value="3">3 秒（預設）</option><option value="5">5 秒</option><option value="10">10 秒</option></select>
+      <p class="help">聽讀模式念完題目後，停多久再念答案。答案念完後才會開始計算下一題。</p>
       <p class="help" id="ttsMsg"></p>
     </div>
     <div class="panel">
@@ -757,6 +769,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
    catch(e){msg('目前無法保持亮著，點一下畫面會再試一次',true)}
  }
  function unlock(){if(wl){wl.release().catch(()=>{});wl=null}upd()}
+ let tmp=false;window.__wake={on(){if(!want){tmp=true;want=true;lock()}},off(){if(tmp){tmp=false;want=ls.get('rc-wake')===true;if(!want)unlock()}}};
  $('#wakeOn').checked=want;
  $('#wakeOn').addEventListener('change',e=>{want=e.target.checked;ls.set('rc-wake',want);want?lock():unlock()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
@@ -767,7 +780,58 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
 {$('#ttsOn').checked=ls.get('rc-tts')===true;$('#ttsRate').value=String(ls.get('rc-rate')||1);
  if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsOn').disabled=true;$('#ttsRate').disabled=true}
  $('#ttsOn').addEventListener('change',e=>ls.set('rc-tts',e.target.checked));
+ $('#thinkSec').value=String(ls.get('rc-think')??3);$('#thinkSec').addEventListener('change',e=>ls.set('rc-think',+e.target.value));
  $('#ttsRate').addEventListener('change',e=>{ls.set('rc-rate',+e.target.value);if(TTS)speak('這是朗讀速度的示範')});}
+
+/* ---------- 聽讀模式 ---------- */
+{const S=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
+ const I={hp:S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'),
+  prev:S('<path d="M19 5 9 12l10 7z" fill="currentColor"/><path d="M6 5v14"/>'),next:S('<path d="M5 5l10 7-10 7z" fill="currentColor"/><path d="M18 5v14"/>'),
+  play:S('<path d="M7 4.5 19 12 7 19.5z" fill="currentColor"/>'),pause:S('<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>'),
+  stop:S('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'),
+  none:S('<path d="M3 12h14"/><path d="m13 7 5 5-5 5"/><path d="M21 6v12"/>'),
+  all:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
+  one:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>','<text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="currentColor" stroke="none">1</text>')};
+ const LOOPS=['none','all','one'],LNAME={none:'不重複播放',all:'題庫循環',one:'單題重複'};
+ const L={on:false,playing:false,loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0};
+ $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const clean=t=>String(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+ function speakP(text){return new Promise(res=>{if(!TTS){setTimeout(res,1500);return}speechSynthesis.cancel();
+   const t=clean(text),rate=+(ls.get('rc-rate')||1),parts=[];let buf='';
+   for(const seg of t.split(/(?<=[。！？；])/)){if((buf+seg).length>110&&buf){parts.push(buf);buf=''}buf+=seg}if(buf)parts.push(buf);
+   let done=false;const fin=()=>{if(!done){done=true;clearTimeout(to);res()}};const to=setTimeout(fin,t.length*380/rate+5000);
+   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang='zh-TW';u.rate=rate;if(i===parts.length-1){u.onend=fin;u.onerror=fin}speechSynthesis.speak(u)})})}
+ const qaSet=()=>new Set(pool().filter(q=>q.type==='qa').map(q=>q.id));
+ function stepQA(dir,wrap){const P=qaSet();if(!P.size)return null;const B=base(),N=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:N;
+   for(let k=1;k<=N;k++){let j=st+dir*k;if(!wrap&&(j<0||j>=N))return null;j=((j%N)+N)%N;if(P.has(B[j].id))return B[j]}return null}
+ function setFace(v){cur.revealed=v;const f=$('#card .flipper');if(f){f.classList.toggle('on',v);f.querySelector('.ffront').setAttribute('aria-hidden',v);f.querySelector('.fback').setAttribute('aria-hidden',!v)}}
+ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+ function upd(){$('#lPlay').innerHTML=L.playing?I.pause:I.play;$('#lPlay').setAttribute('aria-label',L.playing?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
+   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#lstat').textContent=`${L.playing?'聽讀中':'已暫停'} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
+ async function run(){const tk=++L.tok;L.playing=true;
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true)}
+   upd();
+   while(L.tok===tk){const q=cur.q;if(cur.revealed)setFace(false);
+     await speakP(q.q);if(L.tok!==tk)return;
+     await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return;
+     setFace(true);await speakP(q.a);if(L.tok!==tk)return;
+     await sleep(1200);if(L.tok!==tk)return;
+     if(L.loop==='one')continue;
+     const nq=stepQA(1,L.loop==='all');if(!nq){stopListen('這組題目已經聽完了');return}
+     show(nq,true);upd()}}
+ function halt(){L.tok++;if(TTS)speechSynthesis.cancel()}
+ function startListen(){if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();L.on=true;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();run()}
+ function stopListen(msg){if(!L.on)return;halt();L.on=false;L.playing=false;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
+ window.__stopListen=stopListen;
+ $('#listenBtn').addEventListener('click',()=>L.on?stopListen():startListen());
+ $('#lStop').addEventListener('click',()=>stopListen());
+ $('#lPlay').addEventListener('click',()=>{if(L.playing){halt();L.playing=false;upd()}else run()});
+ $('#lLoop').addEventListener('click',()=>{L.loop=LOOPS[(LOOPS.indexOf(L.loop)+1)%3];ls.set('rc-loop',L.loop);toast(LNAME[L.loop]);upd()});
+ const jump=dir=>{const q=stepQA(dir,dir>0);if(!q){toast(dir<0?'已經是第一題':'已經是最後一題');return}halt();show(q,true);if(L.playing)run();else upd()};
+ $('#lPrev').addEventListener('click',()=>jump(-1));$('#lNext').addEventListener('click',()=>jump(1));
+ for(const sel of ['#card','#fSub','#fType','#jump','nav','#moreSheet'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
+}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
