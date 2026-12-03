@@ -812,46 +812,60 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
   all:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
   one:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>','<text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="currentColor" stroke="none">1</text>')};
  const LOOPS=['none','all','one'],LNAME={none:'不重複播放',all:'題庫循環',one:'單題重複'};
- const L={on:false,playing:false,loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0};
- $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;
+ const L={on:false,state:'idle',loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0,pos:null,saved:null};
+ $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;$('#lStop').setAttribute('aria-label','停止，回到這題開頭');
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const clean=t=>String(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
- function speakP(text){return new Promise(res=>{if(!TTS){setTimeout(res,1500);return}speechSynthesis.cancel();
-   const t=clean(text),rate=+(ls.get('rc-rate')||1),parts=[];let buf='';
-   for(const seg of t.split(/(?<=[。！？；])/)){if((buf+seg).length>110&&buf){parts.push(buf);buf=''}buf+=seg}if(buf)parts.push(buf);
-   let done=false;const fin=()=>{if(!done){done=true;clearTimeout(to);res()}};const to=setTimeout(fin,t.length*380/rate+5000);
-   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang='zh-TW';u.rate=rate;if(i===parts.length-1){u.onend=fin;u.onerror=fin}speechSynthesis.speak(u)})})}
+ function chunksOf(text){const out=[];let buf='';for(const seg of clean(text).split(/(?<=[，。；：、！？,;:])/)){if((buf+seg).length>40&&buf){out.push(buf);buf=''}buf+=seg}if(buf)out.push(buf);return out.length?out:['']}
+ function speakParts(parts,from,off,tk){return new Promise(res=>{if(!TTS){setTimeout(()=>res(L.tok===tk),1200);return}
+   let i=from;const rate=+(ls.get('rc-rate')||1);
+   const next=()=>{if(L.tok!==tk){res(false);return}if(i>=parts.length){res(true);return}
+     const base=i===from?off:0,text=parts[i].slice(base);L.pos.chunk=i;L.pos.off=base;
+     if(!text.trim()){i++;next();return}
+     const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=rate;
+     u.onboundary=e=>{if(L.tok===tk&&e.charIndex!=null)L.pos.off=base+e.charIndex};
+     let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);i++;next()};
+     const to=setTimeout(fin,text.length*420/rate+4000);u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)};
+   next()})}
  const qaSet=()=>new Set(pool().filter(q=>q.type==='qa').map(q=>q.id));
  function stepQA(dir,wrap){const P=qaSet();if(!P.size)return null;const B=base(),N=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:N;
    for(let k=1;k<=N;k++){let j=st+dir*k;if(!wrap&&(j<0||j>=N))return null;j=((j%N)+N)%N;if(P.has(B[j].id))return B[j]}return null}
  function setFace(v){cur.revealed=v;const f=$('#card .flipper');if(f){f.classList.toggle('on',v);f.querySelector('.ffront').setAttribute('aria-hidden',v);f.querySelector('.fback').setAttribute('aria-hidden',!v)}}
  function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
- function upd(){$('#lPlay').innerHTML=L.playing?I.pause:I.play;$('#lPlay').setAttribute('aria-label',L.playing?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
-   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#lstat').textContent=`${L.playing?'聽讀中':(L.tok?'已暫停':'按 ▶ 開始聽讀')} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
- async function run(phase){const tk=++L.tok;L.playing=true;let ph=phase||'q';
-   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true);ph='q'}
+ function upd(){const pl=L.state==='playing';$('#lPlay').innerHTML=pl?I.pause:I.play;$('#lPlay').setAttribute('aria-label',pl?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
+   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;
+   $('#lstat').textContent=`${pl?'聽讀中':L.state==='paused'?'已暫停，按 ▶ 接著念':'按 ▶ 開始聽讀'} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
+ async function run(phase,resume){const tk=++L.tok;L.state='playing';L.saved=null;if(TTS)speechSynthesis.cancel();let ph=phase||'q',r=resume||null;
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true);ph='q';r=null}
    upd();
    while(L.tok===tk){const q=cur.q;
-     if(ph==='q'){if(cur.revealed)setFace(false);
-       await speakP(q.q);if(L.tok!==tk)return;
-       await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return}
-     ph='q';
-     setFace(true);await speakP(q.a);if(L.tok!==tk)return;
-     await sleep(1200);if(L.tok!==tk)return;
+     if(ph==='q'){if(cur.revealed)setFace(false);L.pos={qid:q.id,ph:'q',chunk:0,off:0};
+       if(!await speakParts(chunksOf(q.q),r?r.chunk:0,r?r.off:0,tk))return;r=null;
+       L.pos={qid:q.id,ph:'think',chunk:0,off:0};await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return}
+     ph='q';if(!cur.revealed)setFace(true);L.pos={qid:q.id,ph:'a',chunk:0,off:0};
+     if(!await speakParts(chunksOf(q.a),r?r.chunk:0,r?r.off:0,tk))return;r=null;
+     L.pos=null;await sleep(1200);if(L.tok!==tk)return;
      if(L.loop==='one')continue;
      const nq=stepQA(1,L.loop==='all');if(!nq){stopListen('這組題目已經聽完了');return}
      show(nq,true);upd()}}
  function halt(){L.tok++;if(TTS)speechSynthesis.cancel()}
- function startListen(){L.tok=0;if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}L.on=true;L.playing=false;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
- function stopListen(msg){if(!L.on)return;halt();L.on=false;L.playing=false;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
+ function pause(){if(L.state!=='playing')return;L.saved=L.pos?{...L.pos}:null;halt();L.state='paused';upd()}
+ function play(){if(!cur){run('q');return}const s=L.saved;L.saved=null;
+   if(s&&s.qid===cur.q.id){if(s.ph==='q'&&!cur.revealed){run('q',s);return}if(s.ph==='think'){run('a');return}if(s.ph==='a'&&cur.revealed){run('a',s);return}}
+   run(cur.revealed?'a':'q')}
+ function stopToTop(){halt();L.saved=null;L.state='idle';if(cur&&cur.revealed)setFace(false);upd()}
+ function startListen(){if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}
+   L.on=true;L.state='idle';L.saved=null;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
+ function stopListen(msg){if(!L.on)return;halt();L.on=false;L.state='idle';L.saved=null;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
  window.__stopListen=stopListen;
  $('#card').addEventListener('click',e=>{if(!L.on)return;if(e.target.closest('[data-act],input,textarea,select,label,.zoom,.chip,[data-slot],[data-pool]'))return;e.stopPropagation();
-   if(!cur||cur.q.type!=='qa')return;const v=!cur.revealed;if(L.playing){halt();setFace(v);run(v?'a':'q')}else{setFace(v);upd()}},true);
+   if(!cur||cur.q.type!=='qa')return;const v=!cur.revealed;L.saved=null;if(L.state==='playing'){halt();setFace(v);run(v?'a':'q')}else{setFace(v);upd()}},true);
  $('#listenBtn').addEventListener('click',()=>L.on?stopListen():startListen());
- $('#lStop').addEventListener('click',()=>stopListen());
- $('#lPlay').addEventListener('click',()=>{if(L.playing){halt();L.playing=false;upd()}else run(cur&&cur.revealed?'a':'q')});
+ $('#lStop').addEventListener('click',stopToTop);
+ $('#lPlay').addEventListener('click',()=>L.state==='playing'?pause():play());
  $('#lLoop').addEventListener('click',()=>{L.loop=LOOPS[(LOOPS.indexOf(L.loop)+1)%3];ls.set('rc-loop',L.loop);toast(LNAME[L.loop]);upd()});
- const jump=dir=>{const q=stepQA(dir,dir>0);if(!q){toast(dir<0?'已經是第一題':'已經是最後一題');return}halt();show(q,true);if(L.playing)run();else upd()};
+ const jump=dir=>{const q=stepQA(dir,dir>0);if(!q){toast(dir<0?'已經是第一題':'已經是最後一題');return}const was=L.state==='playing';halt();L.saved=null;show(q,true);if(was)run('q');else{L.state='idle';upd()}};
  window.__listen={on:()=>L.on,jump};
  $('#lPrev').addEventListener('click',()=>jump(-1));$('#lNext').addEventListener('click',()=>jump(1));
  for(const sel of ['#fSub','#fType','#jump','nav'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
