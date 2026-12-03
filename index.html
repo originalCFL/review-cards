@@ -708,10 +708,12 @@ function parseImp(){
 $('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
   const key=q=>q.subject+'|'+(q.type==='qa'?'q|'+q.q:'t|'+q.title);let u=0,a=0;
-  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;if(bank.questions[i].type!==q.type)delete prog[q.id];bank.questions[i]=q;u++}else{bank.questions.push(q);a++}}
+  let dup=0;
+  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;if(bank.questions[i].type!==q.type)delete prog[q.id];bank.questions[i]=q;u++;
+    const extra=bank.questions.filter((x,j)=>j!==i&&key(x)===key(q));for(const x of extra)delete prog[x.id];dup+=extra.length;bank.questions=bank.questions.filter((x,j)=>j===bank.questions.indexOf(q)||key(x)!==key(q))}else{bank.questions.push(q);a++}}
   const so=d.subs.map(s=>s.name);bank.subjects.sort((x,y)=>{const i=so.indexOf(x.name),j=so.indexOf(y.name);return (i<0?99:i)-(j<0?99:j)});const si={};bank.subjects.forEach((s,i)=>si[s.id]=i);bank.questions=bank.questions.map((q,i)=>[q,i]).sort((x,y)=>((si[x[0].subject]??99)-(si[y[0].subject]??99))||(x[1]-y[1])).map(x=>x[0]);filt.sub=bank.subjects[0]?bank.subjects[0].id:'all';
   if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
-  save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題，進度都保留。`;$('#imp').value='';renderAll()});
+  save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題${dup?`，合併重複題目 ${dup} 題`:''}，進度都保留。`;$('#imp').value='';renderAll()});
 $('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   for(const s of d.subs){const ex=bank.subjects.find(x=>x.name===s.name);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
   bank.questions.push(...d.qs);save('bank');$('#impMsg').textContent=`已加入 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
