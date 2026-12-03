@@ -475,12 +475,13 @@ function cardHead(q){
   const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
   return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i>=0?`${i+1}/${B.length}`:'–'} <small>▾</small></button><div class="cstat"><span class="tag">${esc(lab(q))}</span>${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
 }
-const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;let speaking=false;
+const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+const sayFix=t=>String(t).replace(/(^|[^A-Za-z])([A-Za-z]{1,5})[-\s]?(\d{3,})/g,(m,pre,a,d)=>pre+a.toUpperCase().split('').join(' ')+' '+[...d].map(c=>'零一二三四五六七八九'[c]).join('')).replace(/([A-Za-z])-(?=\d)/g,'$1 ');let speaking=false;
 function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
 function setSpeakBtn(){const b=document.querySelector('#card .speak');if(b)b.textContent=speaking?'■ 停止朗讀':'▶ 朗讀答案'}
 function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false;setSpeakBtn()}
 function speak(text){if(!TTS)return;speechSynthesis.cancel();
-  const t=String(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+  const t=sayFix(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
   const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);
   u.onend=u.onerror=()=>{speaking=false;setSpeakBtn()};speaking=true;setSpeakBtn();speechSynthesis.speak(u)}
 if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
@@ -815,7 +816,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  const L={on:false,state:'idle',loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0,pos:null,saved:null};
  $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;$('#lStop').setAttribute('aria-label','停止，回到這一面開頭');
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const clean=t=>String(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+ const clean=t=>sayFix(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
  function chunksOf(text){const out=[];let buf='';for(const seg of clean(text).split(/(?<=[，。；：、！？,;:])/)){if((buf+seg).length>40&&buf){out.push(buf);buf=''}buf+=seg}if(buf)out.push(buf);return out.length?out:['']}
  function speakParts(parts,from,off,tk){return new Promise(res=>{if(!TTS){setTimeout(()=>res(L.tok===tk),1200);return}
    let i=from;const rate=+(ls.get('rc-rate')||1);
