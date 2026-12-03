@@ -808,7 +808,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  function setFace(v){cur.revealed=v;const f=$('#card .flipper');if(f){f.classList.toggle('on',v);f.querySelector('.ffront').setAttribute('aria-hidden',v);f.querySelector('.fback').setAttribute('aria-hidden',!v)}}
  function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
  function upd(){$('#lPlay').innerHTML=L.playing?I.pause:I.play;$('#lPlay').setAttribute('aria-label',L.playing?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
-   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#lstat').textContent=`${L.playing?'聽讀中':'已暫停'} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
+   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#lstat').textContent=`${L.playing?'聽讀中':(L.tok?'已暫停':'按 ▶ 開始聽讀')} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
  async function run(){const tk=++L.tok;L.playing=true;
    if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true)}
    upd();
@@ -821,7 +821,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
      const nq=stepQA(1,L.loop==='all');if(!nq){stopListen('這組題目已經聽完了');return}
      show(nq,true);upd()}}
  function halt(){L.tok++;if(TTS)speechSynthesis.cancel()}
- function startListen(){if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();L.on=true;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();run()}
+ function startListen(){L.tok=0;if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}L.on=true;L.playing=false;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
  function stopListen(msg){if(!L.on)return;halt();L.on=false;L.playing=false;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
  window.__stopListen=stopListen;
  $('#listenBtn').addEventListener('click',()=>L.on?stopListen():startListen());
