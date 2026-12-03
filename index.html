@@ -448,7 +448,7 @@ function setSpeakBtn(){const b=document.querySelector('#card .speak');if(b)b.tex
 function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false;setSpeakBtn()}
 function speak(text){if(!TTS)return;speechSynthesis.cancel();
   const t=String(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
-  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';const v=pickVoice();if(v)u.voice=v;u.rate=+(ls.get('rc-rate')||1);
+  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);
   u.onend=u.onerror=()=>{speaking=false;setSpeakBtn()};speaking=true;setSpeakBtn();speechSynthesis.speak(u)}
 if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
