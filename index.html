@@ -115,6 +115,7 @@ html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{ani
 .face{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 4px}
 .qbig{font-size:clamp(24px,6.6vw,34px);font-weight:700;line-height:1.5;white-space:pre-wrap;text-wrap:pretty}
 .face.back{justify-content:flex-start}.qsmall{font-size:15px;color:var(--mut);margin-bottom:14px;white-space:pre-wrap}.abig{font-size:clamp(19px,5vw,24px);line-height:1.65;white-space:pre-wrap;font-weight:500}
+.speak{align-self:center;margin-top:12px;font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:8px 20px;border-radius:999px;border:1.5px solid light-dark(#9cc3ef,#3c6aa0);background:light-dark(#fff,#16293f);color:var(--ink);cursor:pointer}
 .fliphint{text-align:center;color:var(--mut);font-size:15px;padding-top:16px;margin-top:auto}
 @media(prefers-reduced-motion:no-preference){.card.turn{animation:turn .3s ease}@keyframes turn{from{transform:perspective(900px) rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}}
 .cb{width:62px;height:62px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -198,6 +199,13 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <label for="fBlank">出題方式（表格、循環圖、組織圖）</label>
       <select id="fBlank" aria-label="出題方式"><option value="all">每次全部出題（預設）</option><option value="smart">優先出常錯位置</option></select>
       <p class="help">每次全部出題：表格、圖上每個可考的位置都要作答。優先出常錯位置：第一次全部出題，之後一定出上次答錯的位置，其餘挑常錯的補足，每次只考一部分。</p>
+    </div>
+    <div class="panel">
+      <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="ttsOn">翻面時自動朗讀答案</label>
+      <p class="help">問答題翻到答案那面時，自動用語音念出答案。不開也可以在答案那面點「朗讀答案」。iPhone 開著靜音模式時可能聽不到聲音。</p>
+      <label for="ttsRate">朗讀速度</label>
+      <select id="ttsRate"><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select>
+      <p class="help" id="ttsMsg"></p>
     </div>
     <div class="panel">
       <label class="check" style="font-size:17px;font-weight:700;margin:0"><input type="checkbox" id="calmOn">減少動態效果</label>
@@ -394,7 +402,7 @@ function build(q){
   return c;
 }
 let hist=[],hi=-1;
-function show(q,record){cur=q?build(q):null;if(q){if(record){hist=hist.slice(0,hi+1);hist.push(q.id);hi=hist.length-1}posMap[posKey()]=q.id;ls.set('rc-pos',posMap)}renderCard(true)}
+function show(q,record){stopSpeak();cur=q?build(q):null;if(q){if(record){hist=hist.slice(0,hi+1);hist.push(q.id);hi=hist.length-1}posMap[posKey()]=q.id;ls.set('rc-pos',posMap)}renderCard(true)}
 function next(fromStart){show(fromStart?pickSeq(true):pick(),true)}
 function stepSeq(dir){const p=pool();if(!p.length)return null;const B=base(),inP=new Set(p.map(q=>q.id)),L=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:0;for(let k=1;k<=L;k++){const j=st+dir*k;if(dir<0&&j<0)return null;const q=B[(j%L+L)%L];if(inP.has(q.id))return q}return null}
 const byId=id=>bank.questions.find(q=>q.id===id);
@@ -434,6 +442,15 @@ function cardHead(q){
   const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
   return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i>=0?`${i+1}/${B.length}`:'–'} <small>▾</small></button><div class="cstat"><span class="tag">${esc(lab(q))}</span>${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
 }
+const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;let speaking=false;
+function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+function setSpeakBtn(){const b=document.querySelector('#card .speak');if(b)b.textContent=speaking?'■ 停止朗讀':'▶ 朗讀答案'}
+function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false;setSpeakBtn()}
+function speak(text){if(!TTS)return;speechSynthesis.cancel();
+  const t=String(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';const v=pickVoice();if(v)u.voice=v;u.rate=+(ls.get('rc-rate')||1);
+  u.onend=u.onerror=()=>{speaking=false;setSpeakBtn()};speaking=true;setSpeakBtn();speechSynthesis.speak(u)}
+if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function renderCard(anim){
   const el=$('#card');stat();updNav();
@@ -442,7 +459,7 @@ function renderCard(anim){
   el.classList.toggle('flipwrap',q.type==='qa');
   let h=q.type==='qa'?'':cardHead(q);
   if(q.type==='qa'){
-    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div></div></div>`;
+    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div>${TTS?`<button class="speak" data-act="speak" aria-label="朗讀答案">${speaking?'■ 停止朗讀':'▶ 朗讀答案'}</button>`:''}<div class="fliphint">翻回題目</div></div></div>`;
   }
   if(q.type==='table'){
     h+=`<div class="q">${esc(q.title||'把表格填完整')}</div><div class="scroll"><table class="qt ${q.ctr?'ctr':''}"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
@@ -526,7 +543,7 @@ function grade(good){
   p.last=Date.now();save('prog');next();
 }
 function flip(){if(!cur)return;const el=$('#card');
-  if(cur.q.type==='qa'){cur.revealed=!cur.revealed;const f=el.querySelector('.flipper');if(f){f.classList.toggle('on',cur.revealed);f.querySelector('.ffront').setAttribute('aria-hidden',cur.revealed);f.querySelector('.fback').setAttribute('aria-hidden',!cur.revealed)}return}
+  if(cur.q.type==='qa'){cur.revealed=!cur.revealed;if(cur.revealed&&ls.get('rc-tts')===true)speak(cur.q.a);else stopSpeak();const f=el.querySelector('.flipper');if(f){f.classList.toggle('on',cur.revealed);f.querySelector('.ffront').setAttribute('aria-hidden',cur.revealed);f.querySelector('.fback').setAttribute('aria-hidden',!cur.revealed)}return}
   if(cur.checked)cur.checked=false;else{check();}
   renderCard();el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
 $('#card').addEventListener('click',e=>{
@@ -538,6 +555,7 @@ $('#card').addEventListener('click',e=>{
   if(t.dataset.slot!=null){const i=+t.dataset.slot,p=cur.placed[i];if(p!=null){cur.placed[i]=null;cur.pool.push(p);renderCard()}return}
   const a=t.dataset.act;
   if(a==='pick'){openJump();return}
+  if(a==='speak'){speaking?stopSpeak():speak(cur.q.a);return}
   if(a==='zoom'){cur.big=!cur.big;renderCard()}
   if(a==='known'){const p=P(cur.q.id);p.lv=p.lv>=3?0:3;p.bad=false;save('prog');renderCard()}
   if(a==='check')check();
@@ -746,6 +764,10 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  lock();}
 {const set=v=>document.documentElement.classList.toggle('calm',v);let v=ls.get('rc-calm')===true;set(v);$('#calmOn').checked=v;
  $('#calmOn').addEventListener('change',e=>{ls.set('rc-calm',e.target.checked);set(e.target.checked)})}
+{$('#ttsOn').checked=ls.get('rc-tts')===true;$('#ttsRate').value=String(ls.get('rc-rate')||1);
+ if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsOn').disabled=true;$('#ttsRate').disabled=true}
+ $('#ttsOn').addEventListener('change',e=>ls.set('rc-tts',e.target.checked));
+ $('#ttsRate').addEventListener('change',e=>{ls.set('rc-rate',+e.target.value);if(TTS)speak('這是朗讀速度的示範')});}
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
