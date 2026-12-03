@@ -440,8 +440,8 @@ function show(q,record){stopSpeak();cur=q?build(q):null;if(q){if(record){hist=hi
 function next(fromStart){show(fromStart?pickSeq(true):pick(),true)}
 function stepSeq(dir){const p=pool();if(!p.length)return null;const B=base(),inP=new Set(p.map(q=>q.id)),L=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:0;for(let k=1;k<=L;k++){const j=st+dir*k;if(dir<0&&j<0)return null;const q=B[(j%L+L)%L];if(inP.has(q.id))return q}return null}
 const byId=id=>bank.questions.find(q=>q.id===id);
-function goPrev(){if(filt.order==='rand'){if(hi>0){hi--;show(byId(hist[hi]),false)}}else{const q=stepSeq(-1);if(q)show(q,true)}}
-function goNext(){if(filt.order==='rand'){if(hi<hist.length-1){hi++;show(byId(hist[hi]),false)}else next()}else show(stepSeq(1),true)}
+function goPrev(){if(window.__listen&&window.__listen.on()){window.__listen.jump(-1);return}if(filt.order==='rand'){if(hi>0){hi--;show(byId(hist[hi]),false)}}else{const q=stepSeq(-1);if(q)show(q,true)}}
+function goNext(){if(window.__listen&&window.__listen.on()){window.__listen.jump(1);return}if(filt.order==='rand'){if(hi<hist.length-1){hi++;show(byId(hist[hi]),false)}else next()}else show(stepSeq(1),true)}
 function updNav(){const done=cur&&cur.checked;$('#goodQ').classList.toggle('hint',!!(done&&cur.ok));$('#badQ').classList.toggle('hint',!!(done&&!cur.ok));$('#goodQ').disabled=$('#badQ').disabled=!cur;$('#prevQ').disabled=!cur||(filt.order==='rand'?hi<=0:!stepSeq(-1));$('#nextQ').disabled=!cur}
 
 function renderFilters(){
@@ -828,12 +828,14 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
  function upd(){$('#lPlay').innerHTML=L.playing?I.pause:I.play;$('#lPlay').setAttribute('aria-label',L.playing?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
    const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;$('#lstat').textContent=`${L.playing?'聽讀中':(L.tok?'已暫停':'按 ▶ 開始聽讀')} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
- async function run(){const tk=++L.tok;L.playing=true;
-   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true)}
+ async function run(phase){const tk=++L.tok;L.playing=true;let ph=phase||'q';
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true);ph='q'}
    upd();
-   while(L.tok===tk){const q=cur.q;if(cur.revealed)setFace(false);
-     await speakP(q.q);if(L.tok!==tk)return;
-     await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return;
+   while(L.tok===tk){const q=cur.q;
+     if(ph==='q'){if(cur.revealed)setFace(false);
+       await speakP(q.q);if(L.tok!==tk)return;
+       await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return}
+     ph='q';
      setFace(true);await speakP(q.a);if(L.tok!==tk)return;
      await sleep(1200);if(L.tok!==tk)return;
      if(L.loop==='one')continue;
@@ -843,13 +845,16 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  function startListen(){L.tok=0;if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}L.on=true;L.playing=false;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
  function stopListen(msg){if(!L.on)return;halt();L.on=false;L.playing=false;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
  window.__stopListen=stopListen;
+ $('#card').addEventListener('click',e=>{if(!L.on)return;if(e.target.closest('[data-act],input,textarea,select,label,.zoom,.chip,[data-slot],[data-pool]'))return;e.stopPropagation();
+   if(!cur||cur.q.type!=='qa')return;const v=!cur.revealed;if(L.playing){halt();setFace(v);run(v?'a':'q')}else{setFace(v);upd()}},true);
  $('#listenBtn').addEventListener('click',()=>L.on?stopListen():startListen());
  $('#lStop').addEventListener('click',()=>stopListen());
- $('#lPlay').addEventListener('click',()=>{if(L.playing){halt();L.playing=false;upd()}else run()});
+ $('#lPlay').addEventListener('click',()=>{if(L.playing){halt();L.playing=false;upd()}else run(cur&&cur.revealed?'a':'q')});
  $('#lLoop').addEventListener('click',()=>{L.loop=LOOPS[(LOOPS.indexOf(L.loop)+1)%3];ls.set('rc-loop',L.loop);toast(LNAME[L.loop]);upd()});
  const jump=dir=>{const q=stepQA(dir,dir>0);if(!q){toast(dir<0?'已經是第一題':'已經是最後一題');return}halt();show(q,true);if(L.playing)run();else upd()};
+ window.__listen={on:()=>L.on,jump};
  $('#lPrev').addEventListener('click',()=>jump(-1));$('#lNext').addEventListener('click',()=>jump(1));
- for(const sel of ['#card','#fSub','#fType','#jump','nav'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
+ for(const sel of ['#fSub','#fType','#jump','nav'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
 }
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
