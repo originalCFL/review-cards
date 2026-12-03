@@ -813,7 +813,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
   one:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>','<text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="currentColor" stroke="none">1</text>')};
  const LOOPS=['none','all','one'],LNAME={none:'不重複播放',all:'題庫循環',one:'單題重複'};
  const L={on:false,state:'idle',loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0,pos:null,saved:null};
- $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;$('#lStop').setAttribute('aria-label','停止，回到這題開頭');
+ $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;$('#lStop').setAttribute('aria-label','停止，回到這一面開頭');
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const clean=t=>String(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
  function chunksOf(text){const out=[];let buf='';for(const seg of clean(text).split(/(?<=[，。；：、！？,;:])/)){if((buf+seg).length>40&&buf){out.push(buf);buf=''}buf+=seg}if(buf)out.push(buf);return out.length?out:['']}
@@ -834,7 +834,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
  function upd(){const pl=L.state==='playing';$('#lPlay').innerHTML=pl?I.pause:I.play;$('#lPlay').setAttribute('aria-label',pl?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
    const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;
-   $('#lstat').textContent=`${pl?'聽讀中':L.state==='paused'?'已暫停，按 ▶ 接著念':'按 ▶ 開始聽讀'} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
+   $('#lstat').textContent=`${pl?'聽讀中':L.state==='paused'?'已暫停，按 ▶ 接著念':(L.on&&cur&&cur.revealed?'按 ▶ 從頭念答案':'按 ▶ 開始聽讀')} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
  async function run(phase,resume){const tk=++L.tok;L.state='playing';L.saved=null;if(TTS)speechSynthesis.cancel();let ph=phase||'q',r=resume||null;
    if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true);ph='q';r=null}
    upd();
@@ -853,7 +853,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  function play(){if(!cur){run('q');return}const s=L.saved;L.saved=null;
    if(s&&s.qid===cur.q.id){if(s.ph==='q'&&!cur.revealed){run('q',s);return}if(s.ph==='think'){run('a');return}if(s.ph==='a'&&cur.revealed){run('a',s);return}}
    run(cur.revealed?'a':'q')}
- function stopToTop(){halt();L.saved=null;L.state='idle';if(cur&&cur.revealed)setFace(false);upd()}
+ function stopToTop(){halt();L.saved=null;L.state='idle';upd()}
  function startListen(){if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();
    if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}
    L.on=true;L.state='idle';L.saved=null;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
