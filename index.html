@@ -381,7 +381,7 @@ function build(q){
   if(q.type==='diagram'){
     const el=[...q.boxes.map((b,i)=>b.label&&b.blank!==false&&((b.style||'box')==='box'||b.blank===true)?'b'+i:null),...(q.edges||[]).map((e,i)=>e.label&&e.blank!==false?'e'+i:null)].filter(Boolean);
     c.hide=chooseBlanks(q,el,+q.ratio||.4);
-    const pos=k=>{const o=dItem(q,k);return k[0]==='b'?[o.y,o.x]:[o.ly-1,o.lx]};
+    const pos=k=>{const o=dItem(q,k);return o.n!=null?[o.n,0]:k[0]==='b'?[o.y,o.x]:[o.ly-1,o.lx]};
     c.order=[...c.hide].sort((a,b)=>{const A=pos(a),B=pos(b);return (A[0]-B[0])||(A[1]-B[1])});
   }
   if(q.type==='cycle'){
@@ -483,7 +483,8 @@ function renderCard(anim){
   if(q.type==='diagram'){
     const H=+q.h||60,num=new Map(cur.order.map((bi,j)=>[bi,j+1]));
     h+=`<div class="q">${esc(q.title||'完成組織圖')}<div class="sub" style="font-weight:400;font-size:15px;margin-top:4px">依圖中編號，在下方填入空白處的文字</div></div><button class="btn sm zoom" data-act="zoom">${cur.big?'縮小':'放大圖'}</button><div class="scroll dgw ${cur.big?'big':''}" style="clear:both"><div class="dg" style="aspect-ratio:100/${H}"><svg viewBox="0 0 100 ${H}" aria-hidden="true"><defs><marker id="dga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
-    for(const e of q.edges||[])h+=`<polyline points="${e.pts.map(p=>p.map(Number).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width=".4" ${e.dashed?'stroke-dasharray="1.4 .9"':''} ${e.arrow===false?'':'marker-end="url(#dga)"'}/>`;
+    for(const sh of q.shapes||[])h+=sh.type==='circle'?`<circle cx="${+sh.cx}" cy="${+sh.cy}" r="${+sh.r}" fill="none" stroke="var(--ink)" stroke-width=".35"/>`:`<line x1="${+sh.x1}" y1="${+sh.y1}" x2="${+sh.x2}" y2="${+sh.y2}" stroke="var(--ink)" stroke-width=".35"/>`;
+    for(const e of q.edges||[])h+=e.arc?`<path d="M${+e.arc[0]} ${+e.arc[1]} A${+e.arc[2]} ${+e.arc[2]} 0 0 1 ${+e.arc[3]} ${+e.arc[4]}" fill="none" stroke="var(--ink)" stroke-width=".45" marker-end="url(#dga)"/>`:`<polyline points="${e.pts.map(p=>p.map(Number).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width=".4" ${e.dashed?'stroke-dasharray="1.4 .9"':''} ${e.arrow===false?'':'marker-end="url(#dga)"'}/>`;
     h+='</svg>';
     q.boxes.forEach((b,i)=>{
       const st=`left:${+b.x}%;top:${b.y/H*100}%;width:${+b.w}%;height:${b.h/H*100}%`,cls=`dbox ${['box','group','frame','text'].includes(b.style)?b.style:'box'}${b.vertical?' vert':''}`;
@@ -706,8 +707,8 @@ function parseImp(){
 }
 $('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
-  const key=q=>q.subject+'|'+q.type+'|'+(q.type==='qa'?q.q:q.title);let u=0,a=0;
-  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;bank.questions[i]=q;u++}else{bank.questions.push(q);a++}}
+  const key=q=>q.subject+'|'+(q.type==='qa'?'q|'+q.q:'t|'+q.title);let u=0,a=0;
+  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;if(bank.questions[i].type!==q.type)delete prog[q.id];bank.questions[i]=q;u++}else{bank.questions.push(q);a++}}
   const so=d.subs.map(s=>s.name);bank.subjects.sort((x,y)=>{const i=so.indexOf(x.name),j=so.indexOf(y.name);return (i<0?99:i)-(j<0?99:j)});const si={};bank.subjects.forEach((s,i)=>si[s.id]=i);bank.questions=bank.questions.map((q,i)=>[q,i]).sort((x,y)=>((si[x[0].subject]??99)-(si[y[0].subject]??99))||(x[1]-y[1])).map(x=>x[0]);filt.sub=bank.subjects[0]?bank.subjects[0].id:'all';
   if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
   save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題，進度都保留。`;$('#imp').value='';renderAll()});
