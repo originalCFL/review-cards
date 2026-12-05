@@ -905,7 +905,7 @@ renderAll();
 var standalone=function(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true};
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(standalone())return;dp=e;b.hidden=false});
 b.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(r){if(r&&r.outcome==='accepted')b.hidden=true;dp=null}).catch(function(){})});
-window.addEventListener('appinstalled',function(){b.hidden=true;dp=null;var t=document.getElementById('toast');if(t){t.textContent='已安裝，之後從主畫面的「複習卡」圖示開啟';t.hidden=false;setTimeout(function(){t.hidden=true},3500)}});
+window.addEventListener('appinstalled',function(){b.hidden=true;dp=null;var t=document.getElementById('toast');if(t){t.textContent='已安裝，請從主畫面「複習卡」開啟';t.hidden=false;setTimeout(function(){t.hidden=true},3500)}});
 })();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
