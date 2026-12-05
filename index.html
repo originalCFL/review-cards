@@ -33,6 +33,7 @@ header{background:var(--bar);color:#f3f3f3;padding:14px max(4vw,14px) 0}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:880px;margin:auto}
 h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em}
 #sync{font-size:13px;color:#b9bec6}
+.top{align-items:center}.tr{display:flex;align-items:center;gap:10px}#instBtn{background:#f3c64a;color:#1a1d22;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:800;padding:7px 14px;min-height:36px;cursor:pointer;touch-action:manipulation}#instBtn[hidden]{display:none}
 nav{display:flex;gap:4px;max-width:880px;margin:10px auto 0}
 nav button{background:none;border:0;color:#c9cdd3;font:inherit;font-weight:700;padding:10px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
 nav .navgap{flex:1 1 auto}
@@ -199,7 +200,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 </head>
 <body>
 <header>
-  <div class="top"><h1>題目複習卡</h1><span id="sync">資料存在此裝置</span></div>
+  <div class="top"><h1>題目複習卡</h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
   <nav><button data-v="review" class="on">複習</button><button data-v="pref">個人化設定</button><span class="navgap"></span><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
 </header>
 <main>
@@ -900,6 +901,12 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  setTimeout(()=>{try{if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach()}catch(e){}},900);
 }
 renderAll();
+(function(){var dp=null,b=document.getElementById('instBtn');
+var standalone=function(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true};
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(standalone())return;dp=e;b.hidden=false});
+b.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(r){if(r&&r.outcome==='accepted')b.hidden=true;dp=null}).catch(function(){})});
+window.addEventListener('appinstalled',function(){b.hidden=true;dp=null;var t=document.getElementById('toast');if(t){t.textContent='已安裝，之後從主畫面的「複習卡」圖示開啟';t.hidden=false;setTimeout(function(){t.hidden=true},3500)}});
+})();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
