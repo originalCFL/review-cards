@@ -142,6 +142,7 @@ body.listening #cnav{display:none}
 .steps{margin:10px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.steps li{margin:2px 0}
 .pdet{margin-top:12px;font-size:15px;color:var(--ink)}.pdet summary{font-weight:700;cursor:pointer;padding:6px 0}.pdet pre{white-space:pre-wrap;font-size:13px;line-height:1.6;max-height:50vh;overflow:auto}.pdet p{font-size:14px;color:var(--mut)}
 .fold{color:var(--ink);font-size:16px;margin-top:0}.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:0;padding-bottom:10px;border-bottom:0}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}.fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.fold:not([open]){padding-bottom:6px}
+.fsub{font-size:16px;font-weight:800;margin:16px 0 8px}#editFold #addQ{flex:0 1 auto;margin-top:8px}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -205,7 +206,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 <body>
 <header>
   <div class="top"><h1>題目複習卡</h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
-  <nav><button data-v="review" class="on">複習</button><button data-v="pref">設定</button><span class="navgap"></span><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
+  <nav><button data-v="review" class="on">複習</button><span class="navgap"></span><button data-v="io">題庫</button><button data-v="pref">設定</button></nav>
 </header>
 <main>
   <section id="review" class="view on">
@@ -265,19 +266,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     </div>
   </section>
 
-  <section id="bank" class="view">
-    <div class="row"><button class="btn pri" id="addQ">＋ 新增題目</button></div>
-    <div class="panel" id="editor" hidden></div>
-    <h2>科目</h2>
-    <div class="chips" id="subList"></div>
-    <div class="row"><input type="text" id="newSub" placeholder="新科目名稱"><button class="btn sm" id="addSub">新增科目</button></div>
-    <h2>題目</h2>
-    <div class="chips" id="bSub"></div>
-    <div class="list" id="qList"></div>
-  </section>
-
   <section id="io" class="view">
-    <h2 class="ptitle">匯入／匯出</h2>
+    <h2 class="ptitle">題庫</h2>
 
     <details class="panel pgroup fold">
       <summary class="gtitle">匯入題庫</summary>
@@ -360,6 +350,21 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   {"type":"cycle","subject":"bio","title":"循環名稱","center":"中心字",
    "nodes":[{"label":"節點","note":"說明"}],"mode":"mix"}]}</pre>
 <p>ratio：表格出題比例（1＝全部）。mode：fill 填空、order 排順序、mix 隨機。</p></details>
+      </div>
+    </details>
+
+    <details class="panel pgroup fold" id="editFold">
+      <summary class="gtitle">手動編輯題目</summary>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">一題一題新增、修改或刪除題目，也可以管理科目。</p>
+      <div class="row"><button class="btn pri" id="addQ">＋ 新增題目</button></div>
+      <div class="panel" id="editor" hidden></div>
+      <h4 class="fsub">科目</h4>
+      <div class="chips" id="subList"></div>
+      <div class="row"><input type="text" id="newSub" placeholder="新科目名稱"><button class="btn sm" id="addSub">新增科目</button></div>
+      <h4 class="fsub">題目</h4>
+      <div class="chips" id="bSub"></div>
+      <div class="list" id="qList"></div>
       </div>
     </details>
   </section>
@@ -567,7 +572,7 @@ if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschan
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function renderCard(anim){
   const el=$('#card');stat();updNav();
-  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」新增第一題吧。'}</div>`;return}
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
   const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
   el.classList.toggle('flipwrap',q.type==='qa');
   let h=q.type==='qa'?'':cardHead(q);
@@ -855,7 +860,7 @@ $('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!a
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
-  if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'){if(!cur)next();setTimeout(()=>window.__maybeCoach&&window.__maybeCoach(),400)}});
+  if(b.dataset.v==='io'){renderIO();renderBank()}if(b.dataset.v==='review'){if(!cur)next();setTimeout(()=>window.__maybeCoach&&window.__maybeCoach(),400)}});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
 {let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');(t||e.target).click()}last=now},{passive:false})}
 
