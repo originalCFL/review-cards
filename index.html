@@ -787,7 +787,7 @@ $('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!a
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
-  if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'&&!cur)next();});
+  if(b.dataset.v==='io')renderIO();if(b.dataset.v==='bank')renderBank();if(b.dataset.v==='review'){if(!cur)next();setTimeout(()=>window.__maybeCoach&&window.__maybeCoach(),400)}});
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
 {let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');(t||e.target).click()}last=now},{passive:false})}
 
@@ -919,7 +919,8 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
        <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!Object.keys(rangeMap).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
- setTimeout(()=>{try{if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}},900);
+ window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
+ setTimeout(window.__maybeCoach,900);
 }
 renderAll();
 (function(){var dp=null,b=document.getElementById('instBtn');
