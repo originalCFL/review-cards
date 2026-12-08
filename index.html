@@ -141,6 +141,7 @@ body.listening #cnav{display:none}
 .jfirst{display:inline-flex;align-items:center;gap:4px}.jfirst svg{width:16px;height:16px}
 .steps{margin:10px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.steps li{margin:2px 0}
 .pdet{margin-top:12px;font-size:15px;color:var(--ink)}.pdet summary{font-weight:700;cursor:pointer;padding:6px 0}.pdet pre{white-space:pre-wrap;font-size:13px;line-height:1.6;max-height:50vh;overflow:auto}.pdet p{font-size:14px;color:var(--mut)}
+.fold{color:var(--ink);font-size:16px;margin-top:0}.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:0;padding-bottom:10px;border-bottom:0}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}.fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.fold:not([open]){padding-bottom:6px}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -204,7 +205,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 <body>
 <header>
   <div class="top"><h1>題目複習卡</h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
-  <nav><button data-v="review" class="on">複習</button><button data-v="pref">個人化設定</button><span class="navgap"></span><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
+  <nav><button data-v="review" class="on">複習</button><button data-v="pref">設定</button><span class="navgap"></span><button data-v="bank">題庫</button><button data-v="io">匯入／匯出</button></nav>
 </header>
 <main>
   <section id="review" class="view on">
@@ -222,7 +223,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   </section>
 
   <section id="pref" class="view">
-    <h2 class="ptitle">個人化設定</h2>
+    <h2 class="ptitle">設定</h2>
 
     <div class="panel pgroup">
       <h3 class="gtitle">練習篩選</h3>
@@ -278,8 +279,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   <section id="io" class="view">
     <h2 class="ptitle">匯入／匯出</h2>
 
-    <div class="panel pgroup">
-      <h3 class="gtitle">匯入題庫</h3>
+    <details class="panel pgroup fold">
+      <summary class="gtitle">匯入題庫</summary>
       <div class="pitem">
       <div class="btns" style="margin:4px 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
       <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
@@ -287,26 +288,26 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
       <p class="phelp">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
       <p class="phelp pwarn" id="impMsg"></p>
       </div>
-    </div>
+    </details>
 
-    <div class="panel pgroup">
-      <h3 class="gtitle">匯出題庫</h3>
+    <details class="panel pgroup fold">
+      <summary class="gtitle">匯出題庫</summary>
       <div class="pitem">
       <p class="phelp" style="margin-top:0">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
       <textarea id="exp" readonly style="margin-top:10px"></textarea>
       <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
       <p class="phelp">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾備份。</p>
       </div>
-    </div>
+    </details>
 
-    <div class="panel pgroup">
-      <h3 class="gtitle">用 Claude 製作題庫</h3>
+    <details class="panel pgroup fold">
+      <summary class="gtitle">用 Claude 製作題庫</summary>
       <div class="pitem">
       <p class="phelp" style="margin-top:0">手上只有 Word 或 PDF 講義時，可以請 Claude（免費版也可以）轉成題庫：</p>
       <ol class="steps">
         <li>按下方「複製轉檔說明」。</li>
         <li>打開 <b>claude.ai</b>，貼上說明，再上傳自己的 Word 或 PDF 題庫。</li>
-        <li>複製 Claude 給的 JSON，貼回最上面的匯入框，按「更新題庫」。</li>
+        <li>複製 Claude 給的 JSON，貼回「匯入題庫」的輸入框，按「更新題庫」。</li>
       </ol>
       <div class="btns"><button class="btn pri" id="copyGuide">複製轉檔說明</button></div>
       <p class="phelp">說明裡已請 Claude 每段最多給 30 題。題目多時會分好幾段，每段貼回來都按「更新題庫」：重複的題目會蓋過去，不會變兩題。AI 偶爾會漏題或少一段答案，匯入後請對照講義翻一下。</p>
@@ -360,7 +361,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
    "nodes":[{"label":"節點","note":"說明"}],"mode":"mix"}]}</pre>
 <p>ratio：表格出題比例（1＝全部）。mode：fill 填空、order 排順序、mix 隨機。</p></details>
       </div>
-    </div>
+    </details>
   </section>
 </main>
 
@@ -823,7 +824,7 @@ function saveEditor(){
 }
 
 /* ---------- import / export ---------- */
-function renderIO(){$('#exp').value=JSON.stringify({subjects:bank.subjects,questions:bank.questions.map(({id,...r})=>r)},null,1)}
+function renderIO(){if(!bank.questions.length){const f=document.querySelector('#io .fold');if(f)f.open=true}$('#exp').value=JSON.stringify({subjects:bank.subjects,questions:bank.questions.map(({id,...r})=>r)},null,1)}
 $('#copyGuide').addEventListener('click',async e=>{const t=$('#aiGuide').textContent;try{await navigator.clipboard.writeText(t);e.target.textContent='已複製，去 claude.ai 貼上'}catch(err){const r=document.createRange();$('#aiGuide').closest('details').open=true;r.selectNodeContents($('#aiGuide'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製轉檔說明',2500)});
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#exp').value);e.target.textContent='已複製'}catch(err){$('#exp').select();e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製',2000)});
 $('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「更新題庫」。`};r.readAsText(f);e.target.value=''});
