@@ -165,6 +165,7 @@ html.calm .chole{transition:none}
 .legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:4px 0 12px}.legend2 i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1.5px solid var(--line)}
 .star{float:right;font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer;margin:-4px 0 0 8px}
 .star.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.gsec{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;align-items:baseline;gap:8px}.gsec span{font-size:13px;font-weight:500;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
 .gn{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
 .gn.k{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.gn.w{background:var(--badbg);border-color:var(--acc);color:var(--acc)}
@@ -383,6 +384,8 @@ function parseRange(t,N){
   for(const part of t.split(',')){if(!part)continue;const m=part.match(/^(\d+)(?:-(\d+))?$/);if(!m)return null;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(N,b);i++)out.add(i)}
   return [...out].sort((x,y)=>x-y);
 }
+function grpInfo(B){const ks=B.map(lab),seen=new Set();let pv=null;for(const k of ks){if(k!==pv){if(seen.has(k))return null;seen.add(k);pv=k}}if(seen.size<2)return null;const c={},tot={},idx=[];ks.forEach(k=>tot[k]=(tot[k]||0)+1);ks.forEach(k=>{c[k]=(c[k]||0)+1;idx.push(c[k])});return{ks,idx,tot}}
+function fmtRangeB(r,B){const g=grpInfo(B);if(!g)return `第 ${fmtRange(r)} 題`;const by=[];r.forEach(n=>{const k=g.ks[n-1];if(k===undefined)return;let e=by.find(x=>x.k===k);if(!e)by.push(e={k,a:[]});e.a.push(g.idx[n-1])});return by.map(e=>`${e.k} ${fmtRange(e.a)}`).join('、')}
 function fmtRange(r){const o=[];for(let i=0;i<r.length;i++){let j=i;while(j+1<r.length&&r[j+1]===r[j]+1)j++;o.push(j>i?`${r[i]}～${r[j]}`:`${r[i]}`);i=j}return o.join('、')}
 function pool(){
   const R=rangeSet();
@@ -465,7 +468,7 @@ function stat(){
   const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
   $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · ${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
-  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：第 ${fmtRange(rangeMap[rKey()])} 題（共 ${R.size} 題）`}else rb.hidden=true;
+  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：${fmtRangeB(rangeMap[rKey()],base())}（共 ${R.size} 題）`}else rb.hidden=true;
 }
 
 function ringPos(i,n){const a=(-90+i*360/n)*Math.PI/180;return[50+37*Math.cos(a),50+37*Math.sin(a)]}
@@ -480,9 +483,9 @@ function ringSvg(n,arrows=true){
 }
 
 function cardHead(q){
-  const B=base(),i=B.findIndex(x=>x.id===q.id),p=P(q.id),R=rangeSet();
+  const B=base(),i=B.findIndex(x=>x.id===q.id),p=P(q.id),R=rangeSet(),G=grpInfo(B);
   const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
-  return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i>=0?`${i+1}/${B.length}`:'–'} <small>▾</small></button><div class="cstat"><span class="tag">${esc(lab(q))}</span>${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
+  return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i<0?'–':G?`${esc(G.ks[i])} ${G.idx[i]}/${G.tot[G.ks[i]]}`:`${i+1}/${B.length}`} <small>▾</small></button><div class="cstat">${G?'':`<span class="tag">${esc(lab(q))}</span>`}${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
 }
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 const sayFix=t=>String(t).replace(/(^|[^A-Za-z])([A-Za-z]{1,5})[-\s]?(\d{3,})/g,(m,pre,a,d)=>pre+a.toUpperCase().split('').join(' ')+' '+[...d].map(c=>'零一二三四五六七八九'[c]).join('')).replace(/([A-Za-z])-(?=\d)/g,'$1 ');let speaking=false;
@@ -623,12 +626,13 @@ function renderJump(){
   $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><button class="btn sm jfirst" data-jfirst style="flex:0 0 auto" aria-label="跳到第 1 題"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 12l10 7z" fill="currentColor"/><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>第 1 題</button><strong style="flex:1 1 auto;font-size:18px;text-align:center"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
   <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
-   <div class="row" style="margin-top:8px"><input type="text" id="rangeIn" enterkeyhint="done" placeholder="例如 1-7 或 1-7, 12, 15" value="${esc(R?fmtRange(rangeMap[rKey()]).replace(/～/g,'-').replace(/、/g,', '):'')}"></div>
    <div class="row" style="margin-top:8px"><button class="btn sm ${rEdit?'pri':''}" data-redit style="flex:0 0 auto">${rEdit?'完成選取':'點題號選範圍'}</button>${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
-   <p class="help" id="rangeHint" style="margin:6px 0 0">${rEdit?'點下方題號加入或移除，選好按「完成選取」。':'直接輸入題號，或按「點題號選範圍」用點的。'}</p>
+   <p class="help" id="rangeHint" style="margin:6px 0 0">${rEdit?'點下方題號加入或移除，選好按「完成選取」。':(R?'要修改範圍，按「點題號選範圍」再點題號加入或移除。':'按「點題號選範圍」，再點下方題號選取要練習的題目。')}</p>
    </div>
-  <div class="grid">${B.map((q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=R&&!R.has(i+1)?'out':'';return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rEdit&&R&&R.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="第 ${i+1} 題 ${esc(lab(q))}">${i+1}</button>`}).join('')}</div>
-  <div class="btns">${ci>0?`<button class="btn" data-jbefore>第 1～${ci} 題都標為已熟</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>
+  ${(()=>{const G=grpInfo(B);const btn=(q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=R&&!R.has(i+1)?'out':'';const n=G?G.idx[i]:i+1;return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rEdit&&R&&R.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="${G?esc(G.ks[i])+' 第 '+n+' 題':'第 '+n+' 題 '+esc(lab(q))}">${n}</button>`};
+    if(!G)return `<div class="grid">${B.map(btn).join('')}</div>`;
+    let h='',pv=null;B.forEach((q,i)=>{const k=G.ks[i];if(k!==pv){if(pv!==null)h+='</div>';h+=`<div class="gsec">${esc(k)}<span>${G.tot[k]} 題</span></div><div class="grid">`;pv=k}h+=btn(q,i)});return h+'</div>'})()}
+  <div class="btns">${ci>0?`<button class="btn" data-jbefore>${(G0=>G0?`${esc(G0.ks[ci])} ${G0.idx[ci]} 之前的題目都標為已熟`:`第 1～${ci} 題都標為已熟`)(grpInfo(B))}</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>
   <p class="help">想略過已熟的題目，勾選上方「跳過已熟」。單題可在題目卡右上角標記已熟。</p>`;
 }
 let rEdit=false;
@@ -909,8 +913,8 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
    addEventListener('resize',place);
    step($('#card .cnum'),'<h3>只練某幾題：練習範圍</h3><p>點題號可以跳到任何一題，也可以設定「練習範圍」，只在指定的題目裡反覆練習。</p>','下一步',()=>{
      openJump();$('#jump').scrollTop=0;setTimeout(()=>step($('#jump .rbox'),`<h3>設定練習範圍</h3><ul class="clist">
-       <li><span>①</span>在框裡輸入題號，例如「1-7」或「1-7, 12, 15」</li>
-       <li><span>②</span>或按「點題號選範圍」，直接點下方題號選取，選好按「完成選取」</li>
+       <li><span>①</span>按「點題號選範圍」</li>
+       <li><span>②</span>點下方題號加入或移除，選好按「完成選取」</li>
        <li><span>③</span>不想用了就按「取消範圍」</li></ul>
        <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
  }
