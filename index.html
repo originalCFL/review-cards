@@ -632,7 +632,7 @@ function renderJump(){
   <p class="help">想略過已熟的題目，勾選上方「跳過已熟」。單題可在題目卡右上角標記已熟。</p>`;
 }
 let rEdit=false;
-function applyRange(r){const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join();if(old===nw)return;if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
+function applyRange(r){ls.set('rc-tip-range',true);const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join();if(old===nw)return;if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
 function commitRangeInput(){const el=$('#rangeIn');if(!el)return true;const v=el.value.trim();if(!v){applyRange(null);return true}const r=parseRange(v,base().length);if(r===null||!r.length){$('#rangeHint').textContent='看不懂這個範圍，請輸入像「1-7」或「1-7, 12」的格式';$('#rangeHint').style.color='var(--acc)';return false}applyRange(r);return true}
 function openJump(){renderJump();$('#jump').hidden=false;$('#sheetBg').hidden=false;const c=$('#jump .gn.cur');if(c)c.scrollIntoView({block:'center'})}
 function closeJump(){if(!$('#jump').hidden)commitRangeInput();rEdit=false;$('#jump').hidden=true;$('#sheetBg').hidden=true}
@@ -887,7 +887,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
      const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
      if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
    const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
-   const end=()=>{ls.set('rc-tip-listen',true);removeEventListener('resize',place);ov.remove();stopListen()};
+   const end=()=>{ls.set('rc-tip-listen',true);removeEventListener('resize',place);ov.remove();stopListen();setTimeout(tryRangeCoach,500)};
    addEventListener('resize',place);
    step($('#listenBtn'),'<h3>新功能：聽讀模式</h3><p>按這個耳機按鈕，App 會自動念題目和答案給你聽，適合通勤或不方便看螢幕的時候。</p>','下一步',()=>{
      startListen();requestAnimationFrame(()=>step($('#lnav .lrow'),`<h3>播放控制列</h3><ul class="clist">
@@ -898,7 +898,24 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
        <li><span>${I.stop}</span>停止，回到目前這一面的開頭</li></ul>
        <p>聽讀時點卡片可以直接翻面聽答案。再按一次上方的耳機按鈕就會離開聽讀模式。</p>`,'好',end))});
  }
- setTimeout(()=>{try{if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach()}catch(e){}},900);
+ /* 第一次使用：練習範圍導引 */
+ function rangeCoach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
+   const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
+   const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+     const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
+     if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+   const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
+   const end=()=>{ls.set('rc-tip-range',true);removeEventListener('resize',place);ov.remove();closeSheets()};
+   addEventListener('resize',place);
+   step($('#card .cnum'),'<h3>只練某幾題：練習範圍</h3><p>點題號可以跳到任何一題，也可以設定「練習範圍」，只在指定的題目裡反覆練習。</p>','下一步',()=>{
+     openJump();$('#jump').scrollTop=0;setTimeout(()=>step($('#jump .rbox'),`<h3>設定練習範圍</h3><ul class="clist">
+       <li><span>①</span>在框裡輸入題號，例如「1-7」或「1-7, 12, 15」</li>
+       <li><span>②</span>或按「點題號選範圍」，直接點下方題號選取，選好按「完成選取」</li>
+       <li><span>③</span>不想用了就按「取消範圍」</li></ul>
+       <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
+ }
+ function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!Object.keys(rangeMap).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
+ setTimeout(()=>{try{if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}},900);
 }
 renderAll();
 (function(){var dp=null,b=document.getElementById('instBtn');
