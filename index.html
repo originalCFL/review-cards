@@ -139,6 +139,8 @@ body.listening #cnav{display:none}
 .more svg{width:22px;height:22px;display:block}#listenBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-weight:700;font-size:16px;max-width:calc(100vw - 32px);width:max-content;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast[hidden]{display:none}
 .jfirst{display:inline-flex;align-items:center;gap:4px}.jfirst svg{width:16px;height:16px}
+.steps{margin:10px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.steps li{margin:2px 0}
+.pdet{margin-top:12px;font-size:15px;color:var(--ink)}.pdet summary{font-weight:700;cursor:pointer;padding:6px 0}.pdet pre{white-space:pre-wrap;font-size:13px;line-height:1.6;max-height:50vh;overflow:auto}.pdet p{font-size:14px;color:var(--mut)}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -274,18 +276,70 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   </section>
 
   <section id="io" class="view">
-    <h2>匯入題庫</h2>
-    <div class="btns" style="margin:0 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
-    <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
-    <div class="btns"><button class="btn pri" id="update">更新題庫（保留進度）</button><button class="btn" id="merge">新增匯入</button><button class="btn" id="replace">取代全部</button></div>
-    <p class="help">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
-    <p class="help" id="impMsg"></p>
-    <h2>匯出題庫</h2>
-    <p class="help">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
-    <textarea id="exp" readonly></textarea>
-    <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
-    <p class="help">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾下載備份。</p>
-    <details><summary>題庫格式說明（可以請 Claude 幫你把講義轉成這個格式）</summary>
+    <h2 class="ptitle">匯入／匯出</h2>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">匯入題庫</h3>
+      <div class="pitem">
+      <div class="btns" style="margin:4px 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
+      <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
+      <div class="btns"><button class="btn pri" id="update">更新題庫（保留進度）</button><button class="btn" id="merge">新增匯入</button><button class="btn" id="replace">取代全部</button></div>
+      <p class="phelp">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
+      <p class="phelp pwarn" id="impMsg"></p>
+      </div>
+    </div>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">用 Claude 製作題庫</h3>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">手上只有 Word 或 PDF 講義時，可以請 Claude（免費版也可以）轉成題庫：</p>
+      <ol class="steps">
+        <li>按下方「複製轉檔說明」。</li>
+        <li>打開 <b>claude.ai</b>，貼上說明，再上傳自己的 Word 或 PDF 題庫。</li>
+        <li>複製 Claude 給的 JSON，貼回上面的輸入框，按「新增匯入」。</li>
+      </ol>
+      <div class="btns"><button class="btn pri" id="copyGuide">複製轉檔說明</button></div>
+      <p class="phelp">題目多時 Claude 會分段給，每段都貼回來按一次「新增匯入」。AI 偶爾會漏題或少一段答案，匯入後請對照講義翻一下。</p>
+      <details class="pdet"><summary>查看轉檔說明內容</summary><pre id="aiGuide">請把我上傳的題庫講義，轉成「題目複習卡」可以匯入的 JSON 檔。
+
+【基本原則】
+1. 題目和答案完全照講義原文，不要改寫、不要摘要、不要自己加題或刪題。
+2. 照講義原本的題型出題：講義是簡答就出問答題；講義本身就是表格，才出表格題；講義有循環圖，才出循環圖題。不要把文字答案改做成表格。
+3. 講義有分「填空、簡答、申論」等題型時，寫在 kind，同一種題型的題目排在一起，順序照講義。
+4. 每個科目一筆 subjects，id 用簡短英文（例如 s1）。
+
+【整體格式】
+{"subjects":[{"id":"s1","name":"科目名稱"}],"questions":[ 題目… ]}
+
+【問答題】
+{"type":"qa","subject":"s1","kind":"簡答","q":"題目","a":"答案"}
+- kind 可寫：填空、簡答、申論、問答。講義沒分題型就寫「簡答」。
+- 答案分點時用 \n 換行，保留原本編號，例如 "(一)…\n(二)…"。
+- 填空題：q 寫題目，空格處照講義用（　　）表示；a 寫要填的答案，多個空格用 \n 分開。
+
+【表格題】
+{"type":"table","subject":"s1","title":"表格名稱","headers":["欄1","欄2"],"rows":[["a","b"],["c","d"]],"keepFirst":true,"ratio":1}
+- keepFirst：true＝第一欄當提示、不出題；false＝每一欄都會出題。
+- ratio：出題比例，1＝每次全部格子都出題，0.5＝每次隨機出一半。
+- 橫向合併儲存格：被合併掉的格子寫 null（表示和左邊那格合併）。
+- 直向合併儲存格：被合併掉的格子寫 "^"（表示和上面那格合併）。
+- 每一列的格數要和 headers 一樣多（合併掉的格子也要用 null 或 "^" 佔位）。
+- 表格文字要置中時，加 "ctr":true。
+
+【循環圖題】
+{"type":"cycle","subject":"s1","title":"名稱","center":"圓心文字","nodes":[{"label":"步驟一","note":""},{"label":"步驟二","note":""}],"mode":"fill"}
+- nodes 照順時針順序排列；note 可寫補充說明，沒有就留空。
+- mode：fill＝填空、order＝排順序、mix＝隨機。
+- 只是幾個項目圍成一圈、沒有循環箭頭時，加 "arrows":false。
+
+【組織圖或其他複雜圖】
+不要做成圖形題，改成問答題，例如「○○組織由哪些單位組成？」，答案照圖上文字逐項列出。
+
+【輸出方式】
+- 只輸出一個 JSON 程式碼區塊，不要加其他說明文字。
+- 題目超過約 40 題時，分段輸出：每段都是完整、可以單獨匯入的 JSON（每段都附上相同的 subjects），一段輸出完先停下，等我說「繼續」再給下一段。
+- 輸出前自己檢查一次：題數有沒有漏、合併儲存格的格數對不對、JSON 格式是否正確。</pre></details>
+      <details class="pdet"><summary>進階：自己寫 JSON 的格式範例</summary>
 <pre>{"subjects":[{"id":"bio","name":"生物"}],
  "questions":[
   {"type":"qa","subject":"bio","q":"題目","a":"答案"},
@@ -295,6 +349,18 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   {"type":"cycle","subject":"bio","title":"循環名稱","center":"中心字",
    "nodes":[{"label":"節點","note":"說明"}],"mode":"mix"}]}</pre>
 <p>ratio：表格出題比例（1＝全部）。mode：fill 填空、order 排順序、mix 隨機。</p></details>
+      </div>
+    </div>
+
+    <div class="panel pgroup">
+      <h3 class="gtitle">匯出題庫</h3>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
+      <textarea id="exp" readonly style="margin-top:10px"></textarea>
+      <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
+      <p class="phelp">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾備份。</p>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -758,11 +824,12 @@ function saveEditor(){
 
 /* ---------- import / export ---------- */
 function renderIO(){$('#exp').value=JSON.stringify({subjects:bank.subjects,questions:bank.questions.map(({id,...r})=>r)},null,1)}
+$('#copyGuide').addEventListener('click',async e=>{const t=$('#aiGuide').textContent;try{await navigator.clipboard.writeText(t);e.target.textContent='已複製，去 claude.ai 貼上'}catch(err){const r=document.createRange();$('#aiGuide').closest('details').open=true;r.selectNodeContents($('#aiGuide'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製轉檔說明',2500)});
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#exp').value);e.target.textContent='已複製'}catch(err){$('#exp').select();e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製',2000)});
 $('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「更新題庫」。`};r.readAsText(f);e.target.value=''});
 $('#dl').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({subjects:bank.subjects,questions:bank.questions,progress:prog})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='複習卡備份-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(err){$('#impMsg').textContent='無法下載，請改用「複製」。'}});
 function parseImp(){
-  try{const d=JSON.parse($('#imp').value);
+  try{let raw=$('#imp').value.trim();const i0=raw.indexOf('{'),i1=raw.lastIndexOf('}');if(i0>0||(i1>=0&&i1<raw.length-1))raw=raw.slice(i0,i1+1);const d=JSON.parse(raw);
     const subs=(d.subjects||[]).filter(s=>s&&s.name).map(s=>({id:String(s.id||uid()),name:String(s.name)}));
     const qs=(d.questions||[]).filter(q=>q&&TYPES[q.type]).map(q=>({...q,id:uid(),subject:String(q.subject||'')}));
     if(!qs.length)throw 0;return{subs,qs};
