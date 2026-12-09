@@ -407,7 +407,8 @@ const bg=s=>{const r=new Set();for(let i=0;i<s.length-1;i++)r.add(s.slice(i,i+2)
 const dice=(a,b)=>{const A=bg(a),B=bg(b);if(!A.size||!B.size)return 0;let n=0;for(const x of A)if(B.has(x))n++;return 2*n/(A.size+B.size)};
 const ok=(inp,ans)=>{const a=norm(inp);if(!a)return false;const alts=[norm(ans),...String(ans).split('或').map(norm)].filter(Boolean);return alts.some(b=>a===b||(b.length>=8&&dice(a,b)>=.6))};
 function migrate(b){
-  if((b.seed||0)>=SAMPLE.seed)return false;
+  let ch=false;for(const q of b.questions||[]){if(q.title==='聯合作戰指揮中心與政軍中心編組圖'){q.title='聯合作戰指揮中心與政爭中心編組圖';ch=true}if(q.title==='聯合作戰指揮中心與政爭中心編組圖'&&q.src&&/標題原寫/.test(q.src)){q.src='第一單元 P13';ch=true}}
+  if((b.seed||0)>=SAMPLE.seed)return ch;
   if((b.seed||0)<11)for(const id of ['v3-088','v3-089']){const nq=SAMPLE.questions.find(q=>q.id===id),i=b.questions.findIndex(q=>q.id===id);if(nq&&i>=0){b.questions[i]=structuredClone(nq);delete prog[id]}}
   if((b.seed||0)<9){const isOld=q=>/^(v2-|s[1-6]$)/.test(q.id);b.questions=(b.questions||[]).filter(q=>!isOld(q));for(const k of Object.keys(prog||{}))if(/^v2-/.test(k))delete prog[k];b.seed=8}
   const old=['s1','s2','s3','s4','s5','s6'];
