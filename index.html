@@ -72,7 +72,7 @@ td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no in
 .fix{display:block;color:var(--acc);font-weight:700;font-size:14px;margin-top:3px}
 .dg{position:relative;min-width:0;container-type:inline-size;margin:4px 0}
 .dgw.big .dg{min-width:680px}
-.zoom{float:right;margin:-6px 0 6px}
+.zoom{display:inline-flex!important;width:auto!important;align-self:flex-start;margin:10px 0 6px!important;padding:6px 14px!important;font-size:14px!important}
 .dg>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .dbox{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(8px,2.15cqw,15px);line-height:1.15;font-weight:700;padding:1px;overflow:hidden}
 .dbox.box{background:var(--card);border:1.5px solid var(--ink);border-radius:4px}
@@ -638,7 +638,7 @@ function renderCard(anim){
   }
   if(q.type==='diagram'){
     const H=+q.h||60,num=new Map(cur.order.map((bi,j)=>[bi,j+1]));
-    h+=`<div class="q">${esc(q.title||'完成組織圖')}<div class="sub" style="font-weight:400;font-size:15px;margin-top:4px">依圖中編號，在下方填入空白處的文字</div></div><button class="btn sm zoom" data-act="zoom">${cur.big?'縮小':'放大圖'}</button><div class="scroll dgw ${cur.big?'big':''}" style="clear:both"><div class="dg" style="aspect-ratio:100/${H}"><svg viewBox="0 0 100 ${H}" aria-hidden="true"><defs><marker id="dga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
+    h+=`<div class="q">${esc(q.title||'完成組織圖')}<div class="sub" style="font-weight:400;font-size:15px;margin-top:4px">依圖中編號，在下方填入空白處的文字</div></div><button class="btn sm zoom" data-act="zoom">${cur.big?'縮小圖（恢復原大小）':'放大圖（左右滑動看）'}</button><div class="scroll dgw ${cur.big?'big':''}" style="clear:both"><div class="dg" style="aspect-ratio:100/${H}"><svg viewBox="0 0 100 ${H}" aria-hidden="true"><defs><marker id="dga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
     for(const sh of q.shapes||[])h+=sh.type==='circle'?`<circle cx="${+sh.cx}" cy="${+sh.cy}" r="${+sh.r}" fill="none" stroke="var(--ink)" stroke-width=".35"/>`:`<line x1="${+sh.x1}" y1="${+sh.y1}" x2="${+sh.x2}" y2="${+sh.y2}" stroke="var(--ink)" stroke-width=".35"/>`;
     for(const e of q.edges||[])h+=e.arc?`<path d="M${+e.arc[0]} ${+e.arc[1]} A${+e.arc[2]} ${+e.arc[2]} 0 0 1 ${+e.arc[3]} ${+e.arc[4]}" fill="none" stroke="var(--ink)" stroke-width=".45" marker-end="url(#dga)"/>`:`<polyline points="${e.pts.map(p=>p.map(Number).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width=".4" ${e.dashed?'stroke-dasharray="1.4 .9"':''} ${e.arrow===false?'':'marker-end="url(#dga)"'}/>`;
     h+='</svg>';
@@ -687,7 +687,7 @@ function flip(){if(!cur)return;const el=$('#card');
   renderCard();el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
 $('#card').addEventListener('click',e=>{
   if(!cur)return;
-  if(e.target.closest('input,textarea,select,label,.zoom,.chip'))return;
+  if(e.target.closest('input,textarea,select,label,.chip'))return;
   const t=e.target.closest('[data-act],[data-pool],[data-slot]');
   if(!t){if(window.getSelection&&String(window.getSelection()).length)return;flip();return}
   if(t.dataset.pool!=null){const k=+t.dataset.pool,i=cur.placed.indexOf(null);if(i<0)return;cur.placed[i]=k;cur.pool=cur.pool.filter(x=>x!==k);renderCard();return}
