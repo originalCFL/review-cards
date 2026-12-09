@@ -113,7 +113,6 @@ td.gap{background:light-dark(#fffbe8,#262414);min-width:3em;height:2.4em}.fback 
 .face{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 4px}
 .qbig{font-size:clamp(24px,6.6vw,34px);font-weight:700;line-height:1.5;white-space:pre-wrap;text-wrap:pretty}
 .face.back{justify-content:flex-start}.qsmall{font-size:15px;color:var(--mut);margin-bottom:14px;white-space:pre-wrap}.abig{font-size:clamp(19px,5vw,24px);line-height:1.65;white-space:pre-wrap;font-weight:500}
-.speak{align-self:center;margin-top:12px;font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:8px 20px;border-radius:999px;border:1.5px solid light-dark(#9cc3ef,#3c6aa0);background:light-dark(#fff,#16293f);color:var(--ink);cursor:pointer}
 .fliphint{text-align:center;color:var(--mut);font-size:15px;padding-top:16px;margin-top:auto}
 @media(prefers-reduced-motion:no-preference){.card.turn{animation:turn .3s ease}@keyframes turn{from{transform:perspective(900px) rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}}
 .cb{width:clamp(48px,16vw,62px);height:clamp(48px,16vw,62px);border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -254,7 +253,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <div class="sgt">語音朗讀</div>
     <div class="panel slist">
       <label class="srow" for="ttsOn"><span class="sname">翻面自動朗讀答案<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="ttsOn"><i></i></span></label>
-      <p class="sdesc" hidden>問答題翻到答案那面時自動念出答案。不開也可以在答案那面點「朗讀答案」。iPhone 開著靜音模式時可能聽不到聲音。</p>
+      <p class="sdesc" hidden>問答題翻到答案那面時自動念出答案。iPhone 開著靜音模式時可能聽不到聲音。</p>
       <div class="srow" data-pick="ttsRate" role="button" tabindex="0"><span class="sname">朗讀速度</span><span class="sval"></span>
         <select id="ttsRate" hidden><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select></div>
       <div class="srow" data-pick="thinkSec" role="button" tabindex="0"><span class="sname">聽讀的思考時間<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sval"></span>
@@ -534,12 +533,11 @@ function cardHead(q){
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 const sayFix=t=>String(t).replace(/(^|[^A-Za-z])([A-Za-z]{1,5})[-\s]?(\d{3,})/g,(m,pre,a,d)=>pre+a.toUpperCase().split('').join(' ')+' '+[...d].map(c=>'零一二三四五六七八九'[c]).join('')).replace(/([A-Za-z])-(?=\d)/g,'$1 ').replace(/[A-Za-z]+/g,w=>{const up=(w.match(/[A-Z]/g)||[]).length;if(w.length<2||up<2||up/w.length<.5||SAY_WORD.has(w.toUpperCase()))return w;return ' '+w.toUpperCase().split('').join(' ')+' '});const SAY_WORD=new Set(['LEVEL','NASAMS']);let speaking=false;
 function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
-function setSpeakBtn(){const b=document.querySelector('#card .speak');if(b)b.textContent=speaking?'■ 停止朗讀':'▶ 朗讀答案'}
-function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false;setSpeakBtn()}
+function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false}
 function speak(text){if(!TTS)return;speechSynthesis.cancel();
   const t=sayFix(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
   const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);
-  u.onend=u.onerror=()=>{speaking=false;setSpeakBtn()};speaking=true;setSpeakBtn();speechSynthesis.speak(u)}
+  u.onend=u.onerror=()=>{speaking=false};speaking=true;speechSynthesis.speak(u)}
 if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
 function figure(q,ans){
   let h='';const A=t=>ans?`<span class="av">${t}</span>`:'';
@@ -591,7 +589,7 @@ function renderCard(anim){
   el.classList.add('flipwrap');
   let h='';
   if(q.type==='qa'){
-    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div>${TTS?`<button class="speak" data-act="speak" aria-label="朗讀答案">${speaking?'■ 停止朗讀':'▶ 朗讀答案'}</button>`:''}<div class="fliphint">翻回題目</div></div></div>`;
+    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div></div></div>`;
   }
   if(q.type!=='qa'){
     const sub=q.type==='table'?'寫出空白格的內容':q.type==='cycle'?(q.arrows===false?'寫出空白的項目':'寫出空白的步驟'):'寫出空白處的文字';
@@ -616,7 +614,6 @@ $('#card').addEventListener('click',e=>{
   if(!t){if(window.getSelection&&String(window.getSelection()).length)return;flip();return}
   const a=t.dataset.act;
   if(a==='pick'){openJump();return}
-  if(a==='speak'){speaking?stopSpeak():speak(cur.q.a);return}
   if(a==='known'){const p=P(cur.q.id);p.lv=p.lv>=3?0:3;p.bad=false;save('prog');renderCard()}
   if(a==='good')grade(true);
   if(a==='again')grade(false);
