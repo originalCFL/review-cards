@@ -252,8 +252,6 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 
     <div class="sgt">語音朗讀</div>
     <div class="panel slist">
-      <label class="srow" for="ttsOn"><span class="sname">翻面自動朗讀答案<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="ttsOn"><i></i></span></label>
-      <p class="sdesc" hidden>問答題翻到答案那面時自動念出答案。iPhone 開著靜音模式時可能聽不到聲音。</p>
       <div class="srow" data-pick="ttsRate" role="button" tabindex="0"><span class="sname">朗讀速度</span><span class="sval"></span>
         <select id="ttsRate" hidden><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select></div>
       <div class="srow" data-pick="thinkSec" role="button" tabindex="0"><span class="sname">聽讀的思考時間<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sval"></span>
@@ -605,7 +603,7 @@ function grade(good){
   p.last=Date.now();save('prog');next();
 }
 function flip(){if(!cur)return;
-  cur.revealed=!cur.revealed;if(cur.q.type==='qa'&&cur.revealed&&ls.get('rc-tts')===true)speak(cur.q.a);else stopSpeak();
+  cur.revealed=!cur.revealed;stopSpeak();
   const f=$('#card .flipper');if(f){f.classList.toggle('on',cur.revealed);f.querySelector('.ffront').setAttribute('aria-hidden',cur.revealed);f.querySelector('.fback').setAttribute('aria-hidden',!cur.revealed)}}
 $('#card').addEventListener('click',e=>{
   if(!cur)return;
@@ -813,9 +811,8 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  lock();}
 {const set=v=>document.documentElement.classList.toggle('calm',v);let v=ls.get('rc-calm')===true;set(v);$('#calmOn').checked=v;
  $('#calmOn').addEventListener('change',e=>{ls.set('rc-calm',e.target.checked);set(e.target.checked)})}
-{$('#ttsOn').checked=ls.get('rc-tts')===true;$('#ttsRate').value=String(ls.get('rc-rate')||1);
- if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsOn').disabled=true;$('#ttsRate').disabled=true}
- $('#ttsOn').addEventListener('change',e=>ls.set('rc-tts',e.target.checked));
+{$('#ttsRate').value=String(ls.get('rc-rate')||1);
+ if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsRate').disabled=true}
  $('#thinkSec').value=String(ls.get('rc-think')??3);$('#thinkSec').addEventListener('change',e=>ls.set('rc-think',+e.target.value));
  $('#ttsRate').addEventListener('change',e=>{ls.set('rc-rate',+e.target.value);if(TTS)speak('這是朗讀速度的示範')});}
 
