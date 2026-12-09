@@ -800,7 +800,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
 /* ---------- 個人化設定：螢幕保持亮著 ---------- */
 {let wl=null,want=ls.get('rc-wake')===true;
  const msg=(t,bad)=>{const m=$('#wakeMsg');m.textContent=t;m.style.color=bad?'var(--acc)':'var(--ok)'};
- const upd=()=>{if(!want)msg('',false);else if(wl)msg('目前：螢幕會保持亮著',false)};
+ const upd=()=>{if(!want||wl)msg('',false)};
  async function lock(){
    if(!want||wl||document.visibilityState!=='visible')return;
    if(!('wakeLock' in navigator)){msg('這台裝置或瀏覽器不支援（iPhone 需 iOS 18.4 以上，並從主畫面的 App 開啟）',true);return}
