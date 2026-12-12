@@ -156,6 +156,11 @@ body.listening #cnav{display:none}
 .popt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:14px 12px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer}
 .popt small{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:3px;line-height:1.5}.popt em{font-style:normal;font-size:12px;font-weight:700;color:var(--mut);margin-left:6px}
 .popt.on{background:var(--bg)}.popt.on::after{content:"✓";font-size:20px;font-weight:900}
+.hinfo{width:24px;height:24px;flex:none;border-radius:50%;border:1.8px solid rgba(255,255,255,.75);background:none;color:#fff;font:800 14px/1 Georgia,serif;font-style:italic;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:10px;vertical-align:middle;touch-action:manipulation}
+.top h1{display:flex;align-items:center}
+#helpSheet{z-index:31}#helpBg{z-index:30}
+.hsec{border-top:1px solid var(--line);padding:12px 0 4px}.hsec:first-of-type{border-top:0}
+.hsec h3{font-size:17px;font-weight:900;margin:0 0 6px}.hsec p,.hsec li{font-size:15px;line-height:1.7;margin:0 0 4px}.hsec ul{margin:0;padding-left:20px}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -214,7 +219,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 </head>
 <body>
 <header>
-  <div class="top"><h1>題目複習卡</h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
+  <div class="top"><h1>題目複習卡<button type="button" class="hinfo" id="helpBtn" aria-label="使用說明">i</button></h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
   <nav><button data-v="review" class="on">複習</button><span class="navgap"></span><button data-v="io">題庫</button><button data-v="pref">設定</button></nav>
 </header>
 <main>
@@ -371,6 +376,26 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
   </section>
 </main>
 
+<div class="sheet-bg" id="helpBg" hidden></div>
+<div class="sheet" id="helpSheet" hidden role="dialog" aria-label="使用說明">
+  <div class="grip"></div>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="flex:1 1 auto;font-size:20px">使用說明</strong><button class="btn sm" id="helpClose" style="flex:0 0 auto">關閉</button></div>
+  <div class="hsec"><h3>第一次使用</h3><p>到「題庫」→「匯入題庫」→ 選擇題庫檔 → 按「更新題庫」。</p></div>
+  <div class="hsec"><h3>基本用法</h3><p>看題目、在心裡或紙上作答，點卡片翻面對答案。自己判斷對錯：答對按 ✓，答錯按 ✕。</p></div>
+  <div class="hsec"><h3>複習頁</h3><ul>
+    <li><b>科目選單</b>：選要複習的科目，或選「全部混合」。</li>
+    <li><b>題型選單</b>：只練某一種題型，例如只練簡答或只練表格。</li>
+    <li><b>🎧 聽讀</b>：進入聽讀模式，自動念出題目和答案。</li>
+    <li><b>題號按鈕</b>（例如「8/20 ▾」）：打開題號面板，可以跳題或設定練習範圍。</li>
+    <li><b>☆</b>：把這題標記成已熟，再點一次取消。</li>
+    <li><b>點卡片</b>：翻面看答案，再點一次翻回題目。</li>
+    <li><b>← →</b>：上一題、下一題。卡片左右滑動也可以換題。</li>
+    <li><b>✕ ✓</b>：答錯、答對，按了會自動換下一題。</li>
+    <li><b>題目狀態</b>：連續答對 3 次會變成「已熟」（綠色）；答錯會標成「上次答錯」（紅色），之後答對就會清除。</li></ul></div>
+  <div class="hsec"><h3>小提醒</h3><ul>
+    <li>題庫和作答紀錄只存在這支手機裡。換手機或清除瀏覽器資料前，記得先匯出備份。</li>
+    <li>建議把網頁加到主畫面當 App 使用。Android 用 Chrome 開啟時，按右上角的「安裝 App」。</li></ul></div>
+</div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -913,8 +938,26 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
        <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!Object.keys(rangeMap).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
- window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
+ window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
  setTimeout(window.__maybeCoach,900);
+/* 使用說明 */
+{const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
+ $('#helpBtn').addEventListener('click',open);$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#helpSheet').hidden)close()});}
+/* 第一次使用：匯入導引 */
+function importCoach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
+  const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
+  const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+    const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
+    if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+  const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
+  const end=()=>{ls.set('rc-tip-import',true);removeEventListener('resize',place);ov.remove()};
+  addEventListener('resize',place);
+  step(document.querySelector('nav [data-v="io"]'),'<h3>第一次使用</h3><p>題庫還是空的，先到「題庫」匯入題庫。</p>','下一步',()=>{
+    document.querySelector('nav [data-v="io"]').click();const f=document.querySelector('#io .fold');if(f)f.open=true;scrollTo(0,0);
+    const fb=document.getElementById('impFile'),tg=fb?fb.closest('label'):$('#imp');setTimeout(()=>step(tg,`<h3>匯入題庫</h3><p>${fb?'按「選擇題庫檔」選取拿到的題庫檔':'把題庫內容貼在這裡'}，再按「更新題庫」。</p><p>匯入後回到「複習」就可以開始了。</p>`,'好',end),300)});
+}
+
 /* 設定頁：一行式設定、說明展開、選項面板 */
 {const OD={fOrder:{seq:'照題庫順序一題一題來',rand:'答錯的題目會比較常出現'},thinkSec:{0:'念完題目馬上念答案'}};
  const clean=t=>t.replace(/（預設）/,'');
