@@ -648,7 +648,7 @@ $('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const R=rangeSet();
-  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px;text-align:left"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
+  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px;text-align:left"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button type="button" class="xbtn" data-jclose aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
   <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
    <div class="row" style="margin-top:8px"><button class="btn sm ${rEdit?'pri':''}" data-redit style="flex:0 0 auto">${rEdit?'完成選取':'點題號選範圍'}</button>${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
