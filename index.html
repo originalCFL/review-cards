@@ -428,7 +428,7 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null,sess={n:0,ok:0};
+let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null;
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
@@ -504,7 +504,7 @@ function renderFilters(){
 function stat(){
   const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
-  $('#stat').textContent=`本次 ${sess.ok}／${sess.n} 題答對 · ${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
+  $('#stat').textContent=`${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
   const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：${fmtRangeB(rangeMap[rKey()],base())}（共 ${R.size} 題）`}else rb.hidden=true;
 }
 
@@ -594,8 +594,8 @@ function renderCard(anim){
   if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}
 }
 function grade(good){
-  const p=P(cur.q.id);sess.n++;
-  if(good){p.lv=Math.min(5,p.lv+1);p.right++;sess.ok++;p.bad=false}else{p.lv=0;p.wrong++;p.bad=true}
+  const p=P(cur.q.id);
+  if(good){p.lv=Math.min(5,p.lv+1);p.right++;p.bad=false}else{p.lv=0;p.wrong++;p.bad=true}
   p.last=Date.now();save('prog');next();
 }
 function flip(){if(!cur)return;
@@ -612,7 +612,7 @@ $('#card').addEventListener('click',e=>{
   if(a==='good')grade(true);
   if(a==='again')grade(false);
 });
-$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;sess={n:0,ok:0};renderFilters();cur=null;next()}});
+$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;renderFilters();cur=null;next()}});
 $('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();cur=null;next()}});
 $('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;next()});
 $('#fOrder').value=filt.order;
