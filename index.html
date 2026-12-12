@@ -135,7 +135,6 @@ body.listening #cnav{display:none}
 .lrow .cb{width:clamp(42px,14vw,62px);height:clamp(42px,14vw,62px)}.lb svg{width:clamp(22px,7vw,28px);height:clamp(22px,7vw,28px)}#lPlay{width:clamp(52px,17vw,68px);height:clamp(52px,17vw,68px);background:var(--ink);color:var(--bg);border-color:var(--ink)}#lPlay svg{width:30px;height:30px}
 .more svg{width:22px;height:22px;display:block}#listenBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-weight:700;font-size:16px;max-width:calc(100vw - 32px);width:max-content;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast[hidden]{display:none}
-.jfirst{display:inline-flex;align-items:center;gap:4px}.jfirst svg{width:16px;height:16px}
 .steps{margin:10px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.steps li{margin:2px 0}
 .pdet{margin-top:12px;font-size:15px;color:var(--ink)}.pdet summary{font-weight:700;cursor:pointer;padding:6px 0}.pdet pre{white-space:pre-wrap;font-size:13px;line-height:1.6;max-height:50vh;overflow:auto}.pdet p{font-size:14px;color:var(--mut)}
 .fold{color:var(--ink);font-size:16px;margin-top:0}.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:0;padding-bottom:10px;border-bottom:0}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}.fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.fold:not([open]){padding-bottom:6px}
@@ -623,7 +622,7 @@ $('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-
 function renderJump(){
   const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const R=rangeSet();
-  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><button class="btn sm jfirst" data-jfirst style="flex:0 0 auto" aria-label="跳到第 1 題"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 12l10 7z" fill="currentColor"/><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>第 1 題</button><strong style="flex:1 1 auto;font-size:18px;text-align:center"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
+  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px;text-align:left"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button class="btn sm" data-jclose style="flex:0 0 auto">關閉</button></div>
   <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
   <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
    <div class="row" style="margin-top:8px"><button class="btn sm ${rEdit?'pri':''}" data-redit style="flex:0 0 auto">${rEdit?'完成選取':'點題號選範圍'}</button>${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
@@ -660,7 +659,6 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,sele
 $('#jump').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const B=base();
   if(t.hasAttribute('data-jclose')){closeJump();return}
-  if(t.hasAttribute('data-jfirst')){closeJump();cur=null;const q=pickSeq(true);show(q,true);return}
   if(t.hasAttribute('data-redit')){rEdit=!rEdit;renderJump();return}
   if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
   if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
