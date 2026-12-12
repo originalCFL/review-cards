@@ -579,7 +579,7 @@ function figure(q,ans){
 }
 function renderCard(anim){
   const el=$('#card');stat();updNav();
-  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！取消「跳過已熟」就能再複習一輪。':'這個篩選條件下沒有題目，換個科目或題型試試。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！<br>到「設定」關閉「跳過已熟」，就能再複習一輪。':'這個篩選條件下沒有題目。<br>換個科目或題型，或到「設定」調整練習篩選。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
   const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
   el.classList.add('flipwrap');
   let h='';
@@ -632,8 +632,8 @@ function renderJump(){
   ${(()=>{const G=grpInfo(B);const btn=(q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=R&&!R.has(i+1)?'out':'';const n=G?G.idx[i]:i+1;return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rEdit&&R&&R.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="${G?esc(G.ks[i])+' 第 '+n+' 題':'第 '+n+' 題 '+esc(lab(q))}">${n}</button>`};
     if(!G)return `<div class="grid">${B.map(btn).join('')}</div>`;
     let h='',pv=null;B.forEach((q,i)=>{const k=G.ks[i];if(k!==pv){if(pv!==null)h+='</div>';h+=`<div class="gsec">${esc(k)}<span>${G.tot[k]} 題</span></div><div class="grid">`;pv=k}h+=btn(q,i)});return h+'</div>'})()}
-  <div class="btns">${ci>0?`<button class="btn" data-jbefore>${(G0=>G0?`${esc(G0.ks[ci])} ${G0.idx[ci]} 之前的題目都標為已熟`:`第 1～${ci} 題都標為已熟`)(grpInfo(B))}</button>`:''}<button class="btn" data-jclear>清除這組所有標記</button></div>
-  <p class="help">想略過已熟的題目，勾選上方「跳過已熟」。單題可在題目卡右上角標記已熟。</p>`;
+  <div class="btns"><button class="btn" data-jclear>清除這組所有標記</button></div>
+  <p class="help">想略過已熟的題目，到「設定」打開「跳過已熟」。<br>單題可點題目卡右上角的 ☆ 標記已熟。</p>`;
 }
 let rEdit=false;
 function applyRange(r){ls.set('rc-tip-range',true);const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join();if(old===nw)return;if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
@@ -665,7 +665,6 @@ $('#jump').addEventListener('click',e=>{
   if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
   if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
   if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'})}return}
-  if(t.hasAttribute('data-jbefore')){const ci=cur?B.findIndex(q=>q.id===cur.q.id):0;B.slice(0,ci).forEach(q=>{const p=P(q.id);if((p.lv||0)<3)p.lv=3;p.bad=false});save('prog');stat();renderJump();if(cur)renderCard();return}
   if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
 });
 
@@ -789,7 +788,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
 {let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');(t||e.target).click()}last=now},{passive:false})}
 
-/* ---------- 個人化設定：螢幕保持亮著 ---------- */
+/* ---------- 設定：螢幕保持亮著 ---------- */
 {let wl=null,want=ls.get('rc-wake')===true;
  const msg=(t,bad)=>{const m=$('#wakeMsg');m.textContent=t;m.style.color=bad?'var(--acc)':'var(--ok)'};
  const upd=()=>{if(!want||wl)msg('',false)};
