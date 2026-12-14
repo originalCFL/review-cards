@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>題目複習卡</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="複習卡">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm study desk, focused, one card at a time
+   IDEA: an index card you flip, with red-pencil corrections and highlighter marks
+   PICTURE: the live question card itself — table with blanks, ring diagram with arrows
+   COLOUR and TYPE: paper white, ink, red pencil accent, yellow highlighter; Noto Sans TC
+   LAYOUT: dark top bar with tabs, filters row, big card, grade buttons under it */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3ef,#121418);--card:light-dark(#fff,#1d2127);--ink:light-dark(#1a1d22,#eceef1);
+--mut:light-dark(#5b616a,#9ba2ac);--line:light-dark(#dddbd4,#323740);--acc:light-dark(#d93a3f,#ff6b6f);
+--hi:light-dark(#ffe27a,#5a4700);--ok:light-dark(#1d8048,#52c784);--okbg:light-dark(#e3f4ea,#16301f);
+--badbg:light-dark(#fde8e8,#3a1a1b);--bar:light-dark(#1a1d22,#0b0d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+*,*::before,*::after{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--bar);color:#f3f3f3;padding:14px max(4vw,14px) 0}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:880px;margin:auto}
+h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em}
+#sync{font-size:13px;color:#b9bec6}
+.top{align-items:center}.tr{display:flex;align-items:center;gap:10px}#instBtn{background:#f3c64a;color:#1a1d22;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:800;padding:7px 14px;min-height:36px;cursor:pointer;touch-action:manipulation}#instBtn[hidden]{display:none}
+nav{display:flex;gap:4px;max-width:880px;margin:10px auto 0}
+nav button{background:none;border:0;color:#c9cdd3;font:inherit;font-weight:700;padding:10px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+nav .navgap{flex:1 1 auto}
+nav button{white-space:nowrap}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:880px;margin:auto;padding:14px max(4vw,14px) 16px}
+.view{display:none}.view.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:7px 14px;min-height:40px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:6px 2px 10px;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);min-height:300px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:6px;background:var(--hi);color:var(--ink);margin-right:6px}
+.sub{font-size:13px;color:var(--mut)}
+.q{font-size:clamp(20px,4.6vw,26px);font-weight:700;line-height:1.35;margin:12px 0 18px;text-wrap:balance;white-space:pre-wrap}
+.ans{border-top:2px dashed var(--line);padding-top:16px;font-size:18px;white-space:pre-wrap}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:10px 20px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:1 1 140px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.good{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.bad{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sm{flex:0 0 auto;min-height:40px;padding:6px 14px;font-size:14px}
+.btn.hint{outline:3px solid var(--hi);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+table.qt.ctr td{text-align:center;vertical-align:middle}
+table.qt{border-collapse:collapse;width:100%;font-size:15px;table-layout:fixed}
+.qt th,.qt td{overflow-wrap:anywhere}
+.qt th{background:var(--bar);color:#f3f3f3;text-align:left;padding:9px 10px;font-weight:700;white-space:nowrap}
+.qt td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;min-width:90px}
+.qt textarea,.node textarea,.qt input,.node input{width:100%;font:inherit;font-size:16px;padding:6px 8px;border:1.5px dashed var(--mut);border-radius:8px;background:light-dark(#fffbe8,#262414);color:var(--ink)}
+td.ok,.node.ok{background:var(--okbg)}td.ok textarea,.node.ok textarea,td.ok input,.node.ok input{border-color:var(--ok)}
+td.no,.node.no{background:var(--badbg)}td.no textarea,.node.no textarea,td.no input,.node.no input{border-color:var(--acc)}
+.dg{position:relative;min-width:0;container-type:inline-size;margin:4px 0}
+.dg>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dbox{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(8px,2.15cqw,15px);line-height:1.15;font-weight:700;padding:1px;overflow:hidden}
+.dbox.box{background:var(--card);border:1.5px solid var(--ink);border-radius:4px}
+.dbox.group{border:1.5px dashed var(--mut);border-radius:12px;align-items:flex-end;padding-bottom:5px;color:var(--mut)}
+.dbox.frame{border:1.5px solid var(--ink);border-radius:4px}
+.dbox.text{font-weight:500}
+.dbox.vert{writing-mode:vertical-rl;letter-spacing:0;line-height:1.05;padding:2px 0}
+.dbox.blank{background:light-dark(#fffbe8,#262414);border:1.5px dashed var(--acc)}
+.dbox.group.blank,.dbox.group.blank.ok,.dbox.group.blank.no{background:none}
+.dbox.blank.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.dbox.blank.no{background:var(--badbg);color:var(--acc)}
+.bn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;}
+.dbox .bn{width:clamp(13px,3.4cqw,22px);height:clamp(13px,3.4cqw,22px);font-size:clamp(9px,2cqw,12px)}
+.bn{border-radius:50%;background:var(--acc);color:#fff;font-size:12px;writing-mode:horizontal-tb;letter-spacing:0}
+.dlab.blank{color:var(--acc)}.dlab.blank.ok{color:var(--ok)}
+.dlab{position:absolute;z-index:2;transform:translate(-50%,-50%);background:var(--card);border-radius:4px;line-height:1.2;font-size:clamp(8px,1.9cqw,14px);font-weight:700;padding:0 3px;white-space:nowrap}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}.legend span{display:flex;align-items:center;gap:6px}
+.rangebar[hidden]{display:none}
+.rangebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--hi);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px}.rangebar span{flex:1 1 180px}
+.gn.out{opacity:.35}.gn.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.rbox{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}.rbox .row{gap:8px}.rbox input{flex:1 1 140px}
+.card{display:flex;flex-direction:column;min-height:max(260px,min(calc(100vh - 320px),560px));min-height:max(260px,min(calc(100dvh - 320px),560px));cursor:pointer;-webkit-user-select:none;user-select:none}
+.card input,.card .scroll{cursor:auto}
+.card,.card *{-webkit-tap-highlight-color:transparent}
+.flipper.on>.ffront,.flipper:not(.on)>.fback{visibility:hidden}.fface{transition:visibility 0s .27s}
+html.calm .fface{transition:none}html.calm .flipper{transition:none}html.calm .card.flip,html.calm .card.turn{animation:none}
+.card.flipwrap{background:none;border:0;padding:0;box-shadow:none;min-height:0;display:block;perspective:1400px;overflow:visible}
+.flipper{display:grid;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.45,.05,.25,1)}
+.flipper.on{transform:rotateY(180deg)}
+.fface{grid-area:1/1;display:flex;flex-direction:column;min-height:max(260px,min(calc(100vh - 320px),560px));min-height:max(260px,min(calc(100dvh - 320px),560px));background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fface.fback{transform:rotateY(180deg);background:light-dark(#d6eaff,#1c3352);border-color:transparent}
+.fface.fback .cnum{background:transparent}
+.av{color:light-dark(#0b4fc4,#9cc3ff);font-weight:800}
+td.gap{background:light-dark(#fffbe8,#262414);min-width:3em;height:2.4em}.fback td.gap{background:light-dark(#f4f9ff,#14263f)}
+.node.gap{border-style:dashed;border-color:var(--mut);background:light-dark(#fffbe8,#262414);min-height:2.8em;display:flex;flex-direction:column;align-items:center;justify-content:center}.fback .node.gap{background:light-dark(#f4f9ff,#14263f)}
+.gsp{display:block;height:1.3em}
+.dbox.blank{border-color:var(--mut)!important}.fback .dbox.blank{background:light-dark(#f4f9ff,#14263f)}.fback .dbox.group.blank{background:none}
+.dlab.blank .gline{border-bottom:1.5px dashed var(--mut);display:inline-block}
+
+@media(prefers-reduced-motion:reduce){.flipper,.fface{transition:none}}
+.chead{display:flex;align-items:center;gap:8px;margin:-4px -6px 4px}
+.cnum{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:17px;padding:4px 10px 4px 12px;min-height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.cnum small{font-size:20px;line-height:1;color:var(--ink)}
+.cstat{flex:1;text-align:center;font-size:14px;color:var(--mut);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}.cstat .tag{margin:0}
+.cstar{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:24px;color:var(--mut);cursor:pointer;line-height:1}.cstar.on{color:#e0a400}
+.face{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 4px}
+.qbig{font-size:clamp(24px,6.6vw,34px);font-weight:700;line-height:1.5;white-space:pre-wrap;text-wrap:pretty}
+.face.back{justify-content:flex-start}.qsmall{font-size:15px;color:var(--mut);margin-bottom:14px;white-space:pre-wrap}.abig{font-size:clamp(19px,5vw,24px);line-height:1.65;white-space:pre-wrap;font-weight:500}
+.fliphint{text-align:center;color:var(--mut);font-size:15px;padding-top:16px;margin-top:auto}
+@media(prefers-reduced-motion:no-preference){.card.turn{animation:turn .3s ease}@keyframes turn{from{transform:perspective(900px) rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}}
+.cb{width:clamp(48px,16vw,62px);height:clamp(48px,16vw,62px);border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.cb.arrow{border-color:transparent;background:none;font-size:28px}.cb.bad{background:light-dark(#e9e9eb,#2a2e35);border-color:transparent}
+.cb.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.cb.hint{outline:3px solid var(--hi);outline-offset:3px}
+.cb:disabled{opacity:.3}
+.tb{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.dd{flex:1 1 0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 10px 8px 13px;font:inherit;font-weight:700;font-size:15px;min-height:44px;cursor:pointer;min-width:0}
+.dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd b{font-size:15px;flex:none}.dd{flex:1.25 1 0}.dd2{flex:1 1 0}
+.more{flex:none;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:900;cursor:pointer;position:relative;line-height:1}
+.dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--acc)}.dot[hidden]{display:none}
+.stat{margin:0 4px 8px;font-size:13px;color:var(--mut)}
+#subSheet .chips,#typeSheet .chips{gap:10px}#subSheet .chip,#typeSheet .chip{font-size:16px;padding:10px 18px}
+.lnav{position:sticky;bottom:0;z-index:5;padding:6px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 80%,transparent)}.lnav[hidden]{display:none}
+body.listening #cnav{display:none}
+.lstat{display:none}
+.lrow{display:flex;justify-content:space-around;align-items:center}
+.lrow .cb{width:clamp(42px,14vw,62px);height:clamp(42px,14vw,62px)}.lb svg{width:clamp(22px,7vw,28px);height:clamp(22px,7vw,28px)}#lPlay{width:clamp(52px,17vw,68px);height:clamp(52px,17vw,68px);background:var(--ink);color:var(--bg);border-color:var(--ink)}#lPlay svg{width:30px;height:30px}
+.more svg{width:22px;height:22px;display:block}#listenBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-weight:700;font-size:16px;max-width:calc(100vw - 32px);width:max-content;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast[hidden]{display:none}
+.steps{margin:10px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.steps li{margin:2px 0}
+.pdet{margin-top:12px;font-size:15px;color:var(--ink)}.pdet summary{font-weight:700;cursor:pointer;padding:6px 0}.pdet pre{white-space:pre-wrap;font-size:13px;line-height:1.6;max-height:50vh;overflow:auto}.pdet p{font-size:14px;color:var(--mut)}
+.fold{color:var(--ink);font-size:16px;margin-top:0}.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:0;padding-bottom:10px;border-bottom:0}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}.fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.fold:not([open]){padding-bottom:6px}
+.fsub{font-size:16px;font-weight:800;margin:16px 0 8px}#editFold #addQ{flex:0 1 auto;margin-top:8px}
+.sgt{font-size:14px;font-weight:800;color:var(--mut);margin:18px 6px 8px}.sgt:first-of-type{margin-top:4px}
+.panel.slist{padding:0;overflow:hidden;margin:0}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;min-height:56px;box-sizing:border-box;border-top:1px solid var(--line);font-size:16px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.slist>.srow:first-child{border-top:0}
+.sname{display:flex;align-items:center;gap:8px;min-width:0}
+.sinfo{width:22px;height:22px;flex:none;border-radius:50%;border:1.6px solid #9aa0a8;background:none;color:#7b818a;font:800 13px/1 Georgia,serif;font-style:italic;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.sinfo.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sval{color:var(--mut);font-weight:500;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:4px}.sval::after{content:"›";font-size:22px;line-height:1;margin-top:-2px}
+.srow.dis{opacity:.45;pointer-events:none}
+.sdesc{margin:-4px 16px 0;padding:0 0 14px;font-size:14px;line-height:1.6;color:var(--mut)}
+.sw{position:relative;flex:none;width:50px;height:30px}.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:15px;background:#d6d3cc;transition:background .2s;pointer-events:none}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.sw input:checked+i{background:var(--ink)}.sw input:checked+i::after{left:23px}.sw input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}.sw input:disabled+i{opacity:.45}
+#prefSheet h3{font-size:18px;font-weight:900;margin:2px 4px 12px}
+.popt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:14px 12px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer}
+.popt small{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:3px;line-height:1.5}.popt em{font-style:normal;font-size:12px;font-weight:700;color:var(--mut);margin-left:6px}
+.popt.on{background:var(--bg)}.popt.on::after{content:"✓";font-size:20px;font-weight:900}
+.hinfo{width:24px;height:24px;flex:none;border-radius:50%;border:1.8px solid rgba(255,255,255,.75);background:none;color:#fff;font:800 14px/1 Georgia,serif;font-style:italic;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:10px;vertical-align:middle;touch-action:manipulation}
+.top h1{display:flex;align-items:center}
+#helpSheet{z-index:31}#helpBg{z-index:30}
+.hsec{border-top:1px solid var(--line);padding:12px 0 4px}.hsec:first-of-type{border-top:0}
+.hsec h3{font-size:17px;font-weight:900;margin:0 0 6px}.hsec p,.hsec li{font-size:15px;line-height:1.7;margin:0 0 4px}.hsec ul{margin:0;padding-left:20px}
+.xbtn,.row>.xbtn{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}.xbtn svg{width:20px;height:20px}
+.ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
+.pgroup{padding:16px 18px 6px;margin:0 0 14px}
+.gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pitem{padding:12px 0;border-bottom:1px solid var(--line)}.pitem:last-of-type{border-bottom:0}
+.plabel{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:0 0 8px;min-height:32px}.check.plabel{margin:0}
+.plabel input[type=checkbox]{width:22px;height:22px;flex:none}
+.pnote{font-size:13px;font-weight:500;color:var(--mut)}
+.phelp{font-size:14px;line-height:1.55;color:var(--mut);margin:6px 0 0}.check.plabel+.phelp{margin-left:32px}
+.pwarn{font-weight:700}.pwarn:empty{display:none}
+#pref select{font-size:16px}
+.coach{position:fixed;inset:0;z-index:50}
+.chole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.62);transition:all .25s ease;pointer-events:none}
+.cbub{position:fixed;background:var(--card);color:var(--ink);border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.cbub h3{margin:0 0 6px;font-size:18px;font-weight:900}.cbub p{margin:6px 0 0;font-size:15px;line-height:1.6}
+.clist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px;font-size:15px;line-height:1.45}.clist li{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:start}
+.clist span{display:inline-flex;flex:none;width:24px;height:24px}.clist svg{width:22px;height:22px}
+.cbtns{display:flex;justify-content:flex-end;margin-top:14px}.cbtns .btn{flex:0 0 auto;min-width:110px}
+html.calm .chole{transition:none}
+.cnav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:78vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet .grip{width:42px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 12px}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:4px 0 12px}.legend2 i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1.5px solid var(--line)}
+.star{float:right;font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer;margin:-4px 0 0 8px}
+.star.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.gsec{font-weight:900;font-size:16px;margin:14px 0 8px;display:flex;align-items:baseline;gap:8px}.gsec span{font-size:13px;font-weight:500;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.gn{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer}
+.gn.k{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.gn.w{background:var(--badbg);border-color:var(--acc);color:var(--acc)}
+.gn.cur{outline:3px solid var(--ink);outline-offset:1px}
+.ring{position:relative;width:min(100%,520px);aspect-ratio:1;margin:0 auto}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;transform:translate(-50%,-50%);background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:8px;text-align:center;font-weight:700;font-size:clamp(13px,3.4vw,16px);line-height:1.3}
+.node .nt{display:block;font-weight:400;font-size:12px;color:var(--mut);margin-top:2px}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34%;text-align:center;font-weight:900;font-size:clamp(14px,3.6vw,18px);color:var(--mut)}
+.empty-state{text-align:center;color:var(--mut);padding:50px 10px}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.item .t{flex:1;overflow-wrap:anywhere}
+.lv{font-size:12px;color:var(--mut);white-space:nowrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0 18px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+label.srow{display:flex;margin:0;font-size:16px}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.help{font-size:13px;color:var(--mut);margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 160px}
+.check{display:flex;align-items:center;gap:8px;font-weight:500;min-height:40px}
+.check input{width:20px;height:20px}
+h2{font-size:20px;margin:22px 0 8px}
+details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;background:var(--bg);padding:10px;border-radius:8px;font-size:13px}
+@media(max-width:600px){nav button{padding:10px 12px}.qt td{min-width:76px}}
+@media(prefers-reduced-motion:no-preference){.card.flip{animation:fl .28s ease}@keyframes fl{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>題目複習卡<button type="button" class="hinfo" id="helpBtn" aria-label="使用說明">i</button></h1><div class="tr"><span id="sync">資料存在此裝置</span><button id="instBtn" hidden>⤓ 安裝 App</button></div></div>
+  <nav><button data-v="review" class="on">複習</button><span class="navgap"></span><button data-v="io">題庫</button><button data-v="pref">設定</button></nav>
+</header>
+<main>
+  <section id="review" class="view on">
+    <div class="tb"><button class="dd" id="ddSub"><span id="ddSubT"></span><b>▾</b></button><button class="dd dd2" id="ddType"><span id="ddTypeT"></span><b>▾</b></button><button class="more" id="listenBtn" aria-label="聽讀模式"></button></div>
+    <p class="stat" id="stat"></p>
+    <div class="rangebar" id="rangeBar" hidden><span id="rangeTxt"></span><button class="btn sm" id="rangeEdit" style="flex:0 0 auto">修改</button><button class="btn sm" id="rangeOff" style="flex:0 0 auto">取消範圍</button></div>
+    <div class="card" id="card"></div>
+    <div class="lnav" id="lnav" hidden><div class="lstat" id="lstat"></div><div class="lrow"><button class="cb arrow lb" id="lLoop"></button><button class="cb arrow lb" id="lPrev" aria-label="上一題"></button><button class="cb lb" id="lPlay"></button><button class="cb arrow lb" id="lNext" aria-label="下一題"></button><button class="cb arrow lb" id="lStop" aria-label="結束聽讀"></button></div></div>
+    <div class="toast" id="toast" hidden role="status"></div>
+    <div class="cnav" id="cnav"><button class="cb arrow" id="prevQ" aria-label="上一題">←</button><button class="cb bad" id="badQ" aria-label="答錯，還不熟">✕</button><button class="cb good" id="goodQ" aria-label="答對，記住了">✓</button><button class="cb arrow" id="nextQ" aria-label="下一題">→</button></div>
+    <div class="sheet-bg" id="sheetBg" hidden></div>
+    <div class="sheet" id="jump" hidden role="dialog" aria-label="選擇題號"></div>
+    <div class="sheet" id="subSheet" hidden role="dialog" aria-label="選擇科目"><div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="flex:1 1 auto;font-size:18px">選擇科目</strong><button class="btn sm" data-close style="flex:0 0 auto">關閉</button></div><div class="chips" id="fSub"></div></div>
+    <div class="sheet" id="typeSheet" hidden role="dialog" aria-label="選擇題型"><div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="flex:1 1 auto;font-size:18px">選擇題型</strong><button class="btn sm" data-close style="flex:0 0 auto">關閉</button></div><div class="chips" id="fType"></div></div>
+  </section>
+
+  <section id="pref" class="view">
+    <h2 class="ptitle">設定</h2>
+
+    <div class="sgt">練習篩選</div>
+    <div class="panel slist">
+      <label class="srow" for="fWrong"><span class="sname">只複習錯題<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="fWrong"><i></i></span></label>
+      <p class="sdesc" hidden>只出上次答錯（紅色）的題目。</p>
+      <label class="srow" for="fSkip"><span class="sname">跳過已熟<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="fSkip"><i></i></span></label>
+      <p class="sdesc" hidden>略過標成已熟（綠色）的題目。</p>
+      <div class="srow" data-pick="fOrder" role="button" tabindex="0"><span class="sname">出題順序<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sval"></span>
+        <select id="fOrder" hidden><option value="seq">依題號順序（預設）</option><option value="rand">隨機出題</option></select></div>
+      <p class="sdesc" hidden>依題號順序：照題庫順序一題一題來。隨機出題：答錯的題目會比較常出現。</p>
+    </div>
+
+    <div class="sgt">語音朗讀</div>
+    <div class="panel slist">
+      <div class="srow" data-pick="ttsRate" role="button" tabindex="0"><span class="sname">朗讀速度</span><span class="sval"></span>
+        <select id="ttsRate" hidden><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select></div>
+      <div class="srow" data-pick="thinkSec" role="button" tabindex="0"><span class="sname">聽讀的思考時間<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sval"></span>
+        <select id="thinkSec" hidden><option value="0">不停頓</option><option value="3">3 秒（預設）</option><option value="5">5 秒</option><option value="10">10 秒</option></select></div>
+      <p class="sdesc" hidden>聽讀模式念完題目後，停多久再念答案。答案念完後才開始計算下一題。</p>
+    </div>
+    <p class="phelp pwarn" id="ttsMsg"></p>
+
+    <div class="sgt">畫面</div>
+    <div class="panel slist">
+      <label class="srow" for="calmOn"><span class="sname">減少動態效果<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="calmOn"><i></i></span></label>
+      <p class="sdesc" hidden>翻面和換題都不播放動畫，直接切換。手機系統的「減少動態效果」開著時也會自動停用動畫。</p>
+      <label class="srow" for="wakeOn"><span class="sname">螢幕保持亮著<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sw"><input type="checkbox" id="wakeOn"><i></i></span></label>
+      <p class="sdesc" hidden>開著複習卡時螢幕不會變暗或自動鎖定。切到其他 App 或鎖定手機後自動解除，回來時再開啟。比較耗電。</p>
+    </div>
+    <p class="phelp pwarn" id="wakeMsg"></p>
+
+    <div class="sheet-bg" id="prefBg" hidden></div>
+    <div class="sheet" id="prefSheet" hidden role="dialog"></div>
+  </section>
+
+  <section id="io" class="view">
+    <h2 class="ptitle">題庫</h2>
+
+    <details class="panel pgroup fold">
+      <summary class="gtitle">匯入題庫</summary>
+      <div class="pitem">
+      <div class="btns" style="margin:4px 0 10px"><label class="btn" style="text-align:center;cursor:pointer">選擇題庫檔（.json）<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
+      <textarea id="imp" placeholder="或把題庫內容貼在這裡"></textarea>
+      <div class="btns"><button class="btn pri" id="update" style="flex:1 1 100%">更新題庫（保留進度）</button><button class="btn" id="merge">新增匯入</button><button class="btn" id="replace">取代全部</button></div>
+      <p class="phelp">已經匯入過、拿到新版題庫檔時，請用「更新題庫」：同名題目會換成新內容，進度保留；新題目會加進來。第一次匯入用哪個都可以。</p>
+      <p class="phelp pwarn" id="impMsg"></p>
+      </div>
+    </details>
+
+    <details class="panel pgroup fold">
+      <summary class="gtitle">匯出題庫</summary>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">把整份題庫（含科目）複製起來備份，或貼到另一台裝置。</p>
+      <textarea id="exp" readonly style="margin-top:10px"></textarea>
+      <div class="btns"><button class="btn" id="copy">複製</button><button class="btn" id="dl">下載備份檔</button></div>
+      <p class="phelp">題庫和複習進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料會不見，記得偶爾備份。</p>
+      </div>
+    </details>
+
+    <details class="panel pgroup fold">
+      <summary class="gtitle">用 Claude 製作題庫</summary>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">手上只有 Word 或 PDF 講義時，可以請 Claude（免費版也可以）轉成題庫：</p>
+      <ol class="steps">
+        <li>按下方「複製轉檔說明」。</li>
+        <li>打開 <b>claude.ai</b>，貼上說明，再上傳自己的 Word 或 PDF 題庫。</li>
+        <li>複製 Claude 給的 JSON，貼回「匯入題庫」的輸入框，按「更新題庫」。</li>
+      </ol>
+      <div class="btns"><button class="btn pri" id="copyGuide">複製轉檔說明</button></div>
+      <p class="phelp">說明裡已請 Claude 每段最多給 30 題。題目多時會分好幾段，每段貼回來都按「更新題庫」：重複的題目會蓋過去，不會變兩題。AI 偶爾會漏題或少一段答案，匯入後請對照講義翻一下。</p>
+      <details class="pdet"><summary>查看轉檔說明內容</summary><pre id="aiGuide">請把我上傳的題庫講義，轉成「題目複習卡」可以匯入的 JSON 檔。
+
+【基本原則】
+1. 題目和答案完全照講義原文，不要改寫、不要摘要、不要自己加題或刪題。
+2. 照講義原本的題型出題：講義是簡答就出問答題；講義本身就是表格，才出表格題；講義有循環圖，才出循環圖題。不要把文字答案改做成表格。
+3. 講義有分「填空、簡答、申論」等題型時，寫在 kind，同一種題型的題目排在一起，順序照講義。
+4. 每個科目一筆 subjects，id 用簡短英文（例如 s1）。
+
+【整體格式】
+{"subjects":[{"id":"s1","name":"科目名稱"}],"questions":[ 題目… ]}
+
+【問答題】
+{"type":"qa","subject":"s1","kind":"簡答","q":"題目","a":"答案"}
+- kind 可寫：填空、簡答、申論、問答。講義沒分題型就寫「簡答」。
+- 答案分點時用 \n 換行，保留原本編號，例如 "(一)…\n(二)…"。
+- 填空題：q 寫題目，空格處照講義用（　　）表示；a 寫要填的答案，多個空格用 \n 分開。
+
+【表格題】
+{"type":"table","subject":"s1","title":"表格名稱","headers":["欄1","欄2"],"rows":[["a","b"],["c","d"]],"keepFirst":true}
+- keepFirst：true＝第一欄當提示、不出題；false＝每一欄都會出題。
+- 橫向合併儲存格：被合併掉的格子寫 null（表示和左邊那格合併）。
+- 直向合併儲存格：被合併掉的格子寫 "^"（表示和上面那格合併）。
+- 每一列的格數要和 headers 一樣多（合併掉的格子也要用 null 或 "^" 佔位）。
+- 表格文字要置中時，加 "ctr":true。
+
+【循環圖題】
+{"type":"cycle","subject":"s1","title":"名稱","center":"圓心文字","nodes":[{"label":"步驟一","note":""},{"label":"步驟二","note":""}]}
+- nodes 照順時針順序排列；note 可寫補充說明，沒有就留空。
+- 只是幾個項目圍成一圈、沒有循環箭頭時，加 "arrows":false。
+
+【組織圖或其他複雜圖】
+不要做成圖形題，改成問答題，例如「○○組織由哪些單位組成？」，答案照圖上文字逐項列出。
+
+【輸出方式】
+- 只輸出一個 JSON 程式碼區塊，不要加其他說明文字。
+- 每段最多 30 題，超過就分段輸出：每段都是完整、可以單獨匯入的 JSON（每段都附上相同的 subjects），題目照講義順序接續，不要重複。一段輸出完先停下，告訴我「第幾段／共幾段」，等我說「繼續」再給下一段。
+- 輸出前自己檢查一次：題數有沒有漏、合併儲存格的格數對不對、JSON 格式是否正確。</pre></details>
+      <details class="pdet"><summary>進階：自己寫 JSON 的格式範例</summary>
+<pre>{"subjects":[{"id":"bio","name":"生物"}],
+ "questions":[
+  {"type":"qa","subject":"bio","q":"題目","a":"答案"},
+  {"type":"table","subject":"bio","title":"表格名稱",
+   "headers":["欄1","欄2"],"rows":[["a","b"]],
+   "keepFirst":true,"ratio":0.5},
+  {"type":"cycle","subject":"bio","title":"循環名稱","center":"中心字",
+   "nodes":[{"label":"節點","note":"說明"}],"mode":"mix"}]}</pre>
+</details>
+      </div>
+    </details>
+
+    <details class="panel pgroup fold" id="editFold">
+      <summary class="gtitle">手動編輯題目</summary>
+      <div class="pitem">
+      <p class="phelp" style="margin-top:0">一題一題新增、修改或刪除題目，也可以管理科目。</p>
+      <div class="row"><button class="btn pri" id="addQ">＋ 新增題目</button></div>
+      <div class="panel" id="editor" hidden></div>
+      <h4 class="fsub">科目</h4>
+      <div class="chips" id="subList"></div>
+      <div class="row"><input type="text" id="newSub" placeholder="新科目名稱"><button class="btn sm" id="addSub">新增科目</button></div>
+      <h4 class="fsub">題目</h4>
+      <div class="chips" id="bSub"></div>
+      <div class="list" id="qList"></div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<div class="sheet-bg" id="helpBg" hidden></div>
+<div class="sheet" id="helpSheet" hidden role="dialog" aria-label="使用說明">
+  <div class="grip"></div>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="flex:1 1 auto;font-size:20px">使用說明</strong><button type="button" class="xbtn" id="helpClose" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="hsec"><h3>第一次使用</h3><p>到「題庫」→「匯入題庫」→ 選擇題庫檔 → 按「更新題庫」。</p></div>
+  <div class="hsec"><h3>基本用法</h3><p>看題目、在心裡或紙上作答，點卡片翻面對答案。自己判斷對錯：答對按 ✓，答錯按 ✕。</p></div>
+  <div class="hsec"><h3>複習頁</h3><ul>
+    <li><b>科目選單</b>：選要複習的科目，或選「全部混合」。</li>
+    <li><b>題型選單</b>：只練某一種題型，例如只練簡答或只練表格。</li>
+    <li><b>🎧 聽讀</b>：進入聽讀模式，自動念出題目和答案。</li>
+    <li><b>題號按鈕</b>（例如「8/20 ▾」）：打開題號面板，可以跳題或設定練習範圍。</li>
+    <li><b>☆</b>：把這題標記成已熟，再點一次取消。</li>
+    <li><b>點卡片</b>：翻面看答案，再點一次翻回題目。</li>
+    <li><b>← →</b>：上一題、下一題。卡片左右滑動也可以換題。</li>
+    <li><b>✕ ✓</b>：答錯、答對，按了會自動換下一題。</li>
+    <li><b>題目狀態</b>：連續答對 3 次會變成「已熟」（綠色）；答錯會標成「上次答錯」（紅色），之後答對就會清除。</li></ul></div>
+  <div class="hsec"><h3>小提醒</h3><ul>
+    <li>題庫和作答紀錄只存在這支手機裡。換手機或清除瀏覽器資料前，記得先匯出備份。</li>
+    <li>建議把網頁加到主畫面當 App 使用。Android 用 Chrome 開啟時，按右上角的「安裝 App」。</li></ul></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const TYPES={qa:'問答',table:'表格',cycle:'循環圖',diagram:'組織圖'};
+const lab=q=>q.kind||TYPES[q.type];
+function migrate(b){
+  const fh=t=>{let x=0x811c9dc5;for(const c of String(t||'')){x^=c.codePointAt(0);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
+  let ch=false;for(const q of b.questions||[]){if(fh(q.title)==='1djl2ya'){q.title=q.title.replace('軍','爭');ch=true}if(fh(q.title)==='sv5scy'&&q.src&&/標題原寫/.test(q.src)){q.src=q.src.replace(/（.*$/,'');ch=true}}
+  return ch;
+}
+
+const SAMPLE={"seed":0,"subjects":[],"questions":[]};
+
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bank=ls.get('rc-bank')||structuredClone(SAMPLE);
+let prog=ls.get('rc-prog')||{};
+if(migrate(bank)){ls.set('rc-bank',bank);ls.set('rc-prog',prog)}
+let refs=null,timers={},chains={bank:Promise.resolve(),prog:Promise.resolve()};
+const setSync=t=>$('#sync').textContent=t;
+
+function save(which){
+  if(which!=='prog')ls.set('rc-bank',bank);
+  if(which!=='bank')ls.set('rc-prog',prog);
+  if(!refs)return;
+  for(const w of which==='both'?['bank','prog']:[which]){
+    clearTimeout(timers[w]);
+    timers[w]=setTimeout(()=>{
+      const val=w==='bank'?structuredClone(bank):{items:structuredClone(prog)};
+      chains[w]=chains[w].then(()=>refs[w].set(val)).then(()=>setSync('已同步到雲端')).catch(()=>setSync('雲端同步失敗，已存在此裝置'));
+    },700);
+  }
+}
+const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!Array.isArray(r)&&Object.keys(r).length<=3&&'data' in r?r.data:r);
+
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user)return;
+    const id=await user.id();
+    const col=db.collection('data/users/'+id);
+    const r={bank:col.doc('bank'),prog:col.doc('progress')};
+    setSync('讀取雲端資料…');
+    const to=setTimeout(()=>setSync('雲端連線逾時，資料存在此裝置'),10000);
+    const [b,p]=await Promise.all([r.bank.get().then(unwrap).catch(()=>null),r.prog.get().then(unwrap).catch(()=>null)]);
+    clearTimeout(to);
+    refs=r;
+    let changed=false;
+    if(b&&Array.isArray(b.questions)){bank=b;changed=true;if(migrate(bank))save('bank')}
+    if(p&&p.items){prog=p.items;for(const k of Object.keys(prog))if(/^v2-/.test(k))delete prog[k];changed=true}
+    if(changed){ls.set('rc-bank',bank);ls.set('rc-prog',prog);cur=null;renderAll()}
+    setSync('已連上雲端，換裝置也能接著複習');
+  }catch(e){setSync('資料存在此裝置')}
+})();
+
+/* ---------- review ---------- */
+let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null;
+const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
+const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
+const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
+
+let rangeMap=ls.get('rc-range')||{};
+const rKey=()=>filt.sub+'|'+filt.type;
+function rangeSet(){const r=rangeMap[rKey()];return r&&r.length?new Set(r):null}
+function grpInfo(B){const ks=B.map(lab),seen=new Set();let pv=null;for(const k of ks){if(k!==pv){if(seen.has(k))return null;seen.add(k);pv=k}}if(seen.size<2)return null;const c={},tot={},idx=[];ks.forEach(k=>tot[k]=(tot[k]||0)+1);ks.forEach(k=>{c[k]=(c[k]||0)+1;idx.push(c[k])});return{ks,idx,tot}}
+function fmtRangeB(r,B){const g=grpInfo(B);if(!g)return `第 ${fmtRange(r)} 題`;const by=[];r.forEach(n=>{const k=g.ks[n-1];if(k===undefined)return;let e=by.find(x=>x.k===k);if(!e)by.push(e={k,a:[]});e.a.push(g.idx[n-1])});return by.map(e=>`${e.k} ${fmtRange(e.a)}`).join('、')}
+function fmtRange(r){const o=[];for(let i=0;i<r.length;i++){let j=i;while(j+1<r.length&&r[j+1]===r[j]+1)j++;o.push(j>i?`${r[i]}～${r[j]}`:`${r[i]}`);i=j}return o.join('、')}
+function pool(){
+  const R=rangeSet();
+  return base().filter((q,i)=>(!R||R.has(i+1))&&(!filt.wrong||isRed(prog[q.id]))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
+}
+function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
+const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0)+(filt.skip?'s':'');
+let posMap=ls.get('rc-pos')||{};
+function pickSeq(fromStart){
+  const p=pool();if(!p.length)return null;
+  const B=base(),inP=new Set(p.map(q=>q.id));
+  let start=-1;
+  if(!fromStart){
+    if(cur&&B.some(q=>q.id===cur.q.id))start=B.findIndex(q=>q.id===cur.q.id);
+    else{const sid=posMap[posKey()],j=B.findIndex(q=>q.id===sid);if(j>=0){if(inP.has(sid))return B[j];start=j}}
+  }
+  for(let k=1;k<=B.length;k++){const q=B[(start+k+B.length)%B.length];if(inP.has(q.id))return q}
+  return p[0];
+}
+function pick(){
+  if(filt.order!=='rand')return pickSeq(false);
+  let p=pool();
+  if(p.length>1&&cur)p=p.filter(q=>q.id!==cur.q.id);
+  if(!p.length)return null;
+  const w=p.map(q=>{const l=(prog[q.id]||{}).lv||0;return (6-l)**2});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<p.length;i++){r-=w[i];if(r<=0)return p[i]}
+  return p[p.length-1];
+}
+function build(q){
+  const c={q,revealed:false};
+  if(q.type==='table'){
+    const cand=[];
+    q.rows.forEach((row,r)=>row.forEach((v,ci)=>{if(v!==null&&v!=='^'&&String(v).trim()&&!(q.keepFirst&&ci===0))cand.push(r+','+ci)}));
+    c.blank=new Set(cand);
+  }
+  if(q.type==='diagram'){
+    const el=[...q.boxes.map((b,i)=>b.label&&b.blank!==false&&((b.style||'box')==='box'||b.blank===true)?'b'+i:null),...(q.edges||[]).map((e,i)=>e.label&&e.blank!==false?'e'+i:null)].filter(Boolean);
+    c.hide=new Set(el);
+  }
+  if(q.type==='cycle'){
+    const n=q.nodes.length;
+    c.hide=new Set([...Array(n).keys()]);
+  }
+  return c;
+}
+let hist=[],hi=-1;
+function show(q,record){stopSpeak();cur=q?build(q):null;if(q){if(record){hist=hist.slice(0,hi+1);hist.push(q.id);hi=hist.length-1}posMap[posKey()]=q.id;ls.set('rc-pos',posMap)}renderCard(true)}
+function next(fromStart){show(fromStart?pickSeq(true):pick(),true)}
+function stepSeq(dir){const p=pool();if(!p.length)return null;const B=base(),inP=new Set(p.map(q=>q.id)),L=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:0;for(let k=1;k<=L;k++){const j=st+dir*k;if(dir<0&&j<0)return null;const q=B[(j%L+L)%L];if(inP.has(q.id))return q}return null}
+const byId=id=>bank.questions.find(q=>q.id===id);
+function goPrev(){if(window.__listen&&window.__listen.on()){window.__listen.jump(-1);return}if(filt.order==='rand'){if(hi>0){hi--;show(byId(hist[hi]),false)}}else{const q=stepSeq(-1);if(q)show(q,true)}}
+function goNext(){if(window.__listen&&window.__listen.on()){window.__listen.jump(1);return}if(filt.order==='rand'){if(hi<hist.length-1){hi++;show(byId(hist[hi]),false)}else next()}else show(stepSeq(1),true)}
+function updNav(){$('#goodQ').disabled=$('#badQ').disabled=!cur;$('#prevQ').disabled=!cur||(filt.order==='rand'?hi<=0:!stepSeq(-1));$('#nextQ').disabled=!cur}
+
+function renderFilters(){
+  if(filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub='all';
+  const subs=[...bank.subjects,{id:'all',name:'全部混合'}];
+  $('#fSub').innerHTML=subs.map(s=>`<button class="chip ${filt.sub===s.id?'on':''}" data-sub="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+  $('#ddSubT').textContent=(subs.find(s=>s.id===filt.sub)||{name:'全部混合'}).name;
+  $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type!=='all'&&!ks.includes(filt.type))filt.type='all';return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
+  $('#ddTypeT').textContent=filt.type==='all'?'全部題型':filt.type;
+}
+function stat(){
+  const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
+  const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
+  $('#stat').textContent=`${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
+  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：${fmtRangeB(rangeMap[rKey()],base())}（共 ${R.size} 題）`}else rb.hidden=true;
+}
+
+function ringPos(i,n){const a=(-90+i*360/n)*Math.PI/180;return[50+37*Math.cos(a),50+37*Math.sin(a)]}
+function ringSvg(n,arrows=true){
+  if(!arrows)return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="37" fill="none" stroke="var(--line)" stroke-width="3"/></svg>`;
+  const gap=Math.min(26,360/n*.36);let d='';
+  for(let i=0;i<n;i++){
+    const a1=(-90+i*360/n+gap)*Math.PI/180,a2=(-90+(i+1)*360/n-gap)*Math.PI/180;
+    d+=`<path d="M${50+37*Math.cos(a1)} ${50+37*Math.sin(a1)} A37 37 0 0 1 ${50+37*Math.cos(a2)} ${50+37*Math.sin(a2)}" />`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs><g fill="none" stroke="var(--acc)" stroke-width="1.1" marker-end="url(#ah)">${d}</g></svg>`;
+}
+
+function cardHead(q){
+  const B=base(),i=B.findIndex(x=>x.id===q.id),p=P(q.id),R=rangeSet(),G=grpInfo(B);
+  const st=p.lv>=3?'<span style="color:var(--ok)">已熟</span>':isRed(p)?'<span style="color:var(--acc)">上次答錯</span>':(p.right||p.wrong)?`熟練度 ${'●'.repeat(p.lv)}${'○'.repeat(5-p.lv)}`:'新題目';
+  return `<div class="chead"><button class="cnum" data-act="pick" aria-label="選擇題號">${i<0?'–':G?`${esc(G.ks[i])} ${G.idx[i]}/${G.tot[G.ks[i]]}`:`${i+1}/${B.length}`} <small>▾</small></button><div class="cstat">${G?'':`<span class="tag">${esc(lab(q))}</span>`}${st}</div><button class="cstar ${p.lv>=3?'on':''}" data-act="known" aria-pressed="${p.lv>=3}" aria-label="${p.lv>=3?'取消已熟':'標為已熟'}">${p.lv>=3?'★':'☆'}</button></div>`;
+}
+const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+const sayFix=t=>String(t).replace(/(^|[^A-Za-z])([A-Za-z]{1,5})[-\s]?(\d{3,})/g,(m,pre,a,d)=>pre+a.toUpperCase().split('').join(' ')+' '+[...d].map(c=>'零一二三四五六七八九'[c]).join('')).replace(/([A-Za-z])-(?=\d)/g,'$1 ').replace(/[A-Za-z]+/g,w=>{const up=(w.match(/[A-Z]/g)||[]).length;if(w.length<2||up<2||up/w.length<.5||SAY_WORD.has(w.toUpperCase()))return w;return ' '+w.toUpperCase().split('').join(' ')+' '});const SAY_WORD=new Set(['LEVEL','NASAMS']);let speaking=false;
+function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false}
+function speak(text){if(!TTS)return;speechSynthesis.cancel();
+  const t=sayFix(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);
+  u.onend=u.onerror=()=>{speaking=false};speaking=true;speechSynthesis.speak(u)}
+if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
+function figure(q,ans){
+  let h='';const A=t=>ans?`<span class="av">${t}</span>`:'';
+  if(q.type==='table'){
+    h+=`<div class="scroll"><table class="qt ${q.ctr?'ctr':''}"><thead><tr>${q.headers.map((x,i)=>{if(x===null&&i>0)return '';let sp=1;while(q.headers[i+sp]===null)sp++;return `<th${sp>1?` colspan="${sp}" style="text-align:center"`:''}>${esc(x)}</th>`}).join('')}</tr></thead><tbody>`;
+    q.rows.forEach((row,r)=>{h+='<tr>';q.headers.forEach((_,ci)=>{
+      if(row[ci]===null||row[ci]==='^')return;
+      let sp=1;while(ci+sp<q.headers.length&&row[ci+sp]===null)sp++;
+      let rs=1;while(q.rows[r+rs]&&q.rows[r+rs][ci]==='^')rs++;
+      const cs=(sp>1?` colspan="${sp}" style="text-align:center"`:'')+(rs>1?` rowspan="${rs}" style="vertical-align:middle;text-align:center"`:'');
+      const k=r+','+ci,v=row[ci]??'';const ev=x=>q.ctr?esc(x).replace(/ /g,'<br>'):esc(x);
+      if(!cur.blank.has(k)){h+=`<td${cs}>${ev(v)}</td>`;return}
+      h+=`<td class="gap"${cs}>${A(ev(v))}</td>`;
+    });h+='</tr>'});
+    return h+'</tbody></table></div>';
+  }
+  if(q.type==='cycle'){
+    const n=q.nodes.length,w=n<=4?32:n<=6?27:23;
+    h+=`<div class="ring">${ringSvg(n,q.arrows!==false)}`;
+    if(q.center)h+=`<div class="center">${esc(q.center)}</div>`;
+    for(let i=0;i<n;i++){const [x,y]=ringPos(i,n),st=`left:${x}%;top:${y}%;width:${w}%`,nd=q.nodes[i];
+      h+=`<div class="node gap" style="${st}">${A(esc(nd.label))||'<span class="gsp"></span>'}${nd.note?`<span class="nt">${esc(nd.note)}</span>`:''}</div>`}
+    return h+'</div>';
+  }
+  if(q.type==='diagram'){
+    const H=+q.h||60;
+    h+=`<div class="scroll dgw"><div class="dg" style="aspect-ratio:100/${H}"><svg viewBox="0 0 100 ${H}" aria-hidden="true"><defs><marker id="dga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
+    for(const sh of q.shapes||[])h+=sh.type==='circle'?`<circle cx="${+sh.cx}" cy="${+sh.cy}" r="${+sh.r}" fill="none" stroke="var(--ink)" stroke-width=".35"/>`:`<line x1="${+sh.x1}" y1="${+sh.y1}" x2="${+sh.x2}" y2="${+sh.y2}" stroke="var(--ink)" stroke-width=".35"/>`;
+    for(const e of q.edges||[])h+=e.arc?`<path d="M${+e.arc[0]} ${+e.arc[1]} A${+e.arc[2]} ${+e.arc[2]} 0 0 1 ${+e.arc[3]} ${+e.arc[4]}" fill="none" stroke="var(--ink)" stroke-width=".45" marker-end="url(#dga)"/>`:`<polyline points="${e.pts.map(p=>p.map(Number).join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width=".4" ${e.dashed?'stroke-dasharray="1.4 .9"':''} ${e.arrow===false?'':'marker-end="url(#dga)"'}/>`;
+    h+='</svg>';
+    q.boxes.forEach((b,i)=>{
+      const st=`left:${+b.x}%;top:${b.y/H*100}%;width:${+b.w}%;height:${b.h/H*100}%`,cls=`dbox ${['box','group','frame','text'].includes(b.style)?b.style:'box'}${b.vertical?' vert':''}`;
+      if(cur.hide.has('b'+i))h+=`<div class="${cls} blank" style="${st}">${A(esc(b.label))}</div>`;
+      else h+=`<div class="${cls}" style="${st}"><span>${esc(b.label||'')}</span></div>`;
+    });
+    (q.edges||[]).forEach((e,i)=>{if(!e.label)return;const k='e'+i,st=`left:${+e.lx}%;top:${e.ly/H*100}%`;
+      if(cur.hide.has(k))h+=`<div class="dlab blank" style="${st}">${ans?A(esc(e.label)):`<span class="gline">${'　'.repeat(Math.max(2,[...e.label].length))}</span>`}</div>`;
+      else h+=`<div class="dlab" style="${st}">${esc(e.label)}</div>`});
+    h+='</div></div>';
+    if(q.legend)h+=`<div class="legend">${q.legend.map(l=>`<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="currentColor" stroke-width="2" ${l.dashed?'stroke-dasharray="5 3"':''}/></svg>${esc(l.label)}</span>`).join('')}</div>`;
+    return h;
+  }
+  return h;
+}
+function renderCard(anim){
+  const el=$('#card');stat();updNav();
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！<br>到「設定」關閉「跳過已熟」，就能再複習一輪。':'這個篩選條件下沒有題目。<br>換個科目或題型，或到「設定」調整練習篩選。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
+  const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
+  el.classList.add('flipwrap');
+  let h='';
+  if(q.type==='qa'){
+    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}<div class="face"><div class="qbig">${esc(q.q)}</div></div><div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}<div class="face back"><div class="abig">${esc(q.a)}</div>${src}</div><div class="fliphint">翻回題目</div></div></div>`;
+  }
+  if(q.type!=='qa'){
+    const sub=q.type==='table'?'寫出空白格的內容':q.type==='cycle'?(q.arrows===false?'寫出空白的項目':'寫出空白的步驟'):'寫出空白處的文字';
+    const top=`<div class="q">${esc(q.title||'')}<div class="sub" style="font-weight:400;font-size:15px;margin-top:4px">${sub}</div></div>`;
+    h+=`<div class="flipper ${cur.revealed?'on':''}"><div class="fface ffront" aria-hidden="${!!cur.revealed}">${cardHead(q)}${top}${figure(q,false)}<div class="fliphint">查看答案</div></div><div class="fface fback" aria-hidden="${!cur.revealed}">${cardHead(q)}${top}${figure(q,true)}${src}<div class="fliphint">翻回題目</div></div></div>`;
+  }
+  el.innerHTML=h;
+  if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}
+}
+function grade(good){
+  const p=P(cur.q.id);
+  if(good){p.lv=Math.min(5,p.lv+1);p.right++;p.bad=false}else{p.lv=0;p.wrong++;p.bad=true}
+  p.last=Date.now();save('prog');next();
+}
+function flip(){if(!cur)return;
+  cur.revealed=!cur.revealed;stopSpeak();
+  const f=$('#card .flipper');if(f){f.classList.toggle('on',cur.revealed);f.querySelector('.ffront').setAttribute('aria-hidden',cur.revealed);f.querySelector('.fback').setAttribute('aria-hidden',!cur.revealed)}}
+$('#card').addEventListener('click',e=>{
+  if(!cur)return;
+  if(e.target.closest('input,textarea,select,label,.chip'))return;
+  const t=e.target.closest('[data-act]');
+  if(!t){if(window.getSelection&&String(window.getSelection()).length)return;flip();return}
+  const a=t.dataset.act;
+  if(a==='pick'){openJump();return}
+  if(a==='known'){const p=P(cur.q.id);p.lv=p.lv>=3?0:3;p.bad=false;save('prog');renderCard()}
+  if(a==='good')grade(true);
+  if(a==='again')grade(false);
+});
+$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;renderFilters();cur=null;next()}});
+$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();cur=null;next()}});
+$('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;next()});
+$('#fOrder').value=filt.order;
+$('#fOrder').addEventListener('change',e=>{filt.order=e.target.value;ls.set('rc-order',filt.order);cur=null;next()});
+$('#fSkip').checked=filt.skip;
+$('#fSkip').addEventListener('change',e=>{filt.skip=e.target.checked;ls.set('rc-skip',filt.skip);cur=null;next()});
+function renderJump(){
+  const B=base(),ci=cur?B.findIndex(q=>q.id===cur.q.id):-1,m=B.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
+  const R=rangeSet();
+  $('#jump').innerHTML=`<div class="grip"></div><div class="row" style="justify-content:space-between;align-items:center"><strong style="flex:1 1 auto;font-size:18px;text-align:left"><span id="jTitle">${rEdit?'點題號加入或移除範圍':'點題號跳到該題'}</span></strong><button type="button" class="xbtn" data-jclose aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="legend2"><span><i style="background:var(--okbg);border-color:var(--ok)"></i>已熟</span><span><i style="background:var(--badbg);border-color:var(--acc)"></i>上次答錯</span><span><i style="outline:2px solid var(--ink)"></i>目前這題</span><span>已熟 ${m} / ${B.length}</span></div>
+  <div class="rbox"><strong>練習範圍</strong> <span class="sub">只在這些題目裡重複練習，各科目分開記</span>
+   <div class="row" style="margin-top:8px"><button class="btn sm ${rEdit?'pri':''}" data-redit style="flex:0 0 auto">${rEdit?'完成選取':'點題號選範圍'}</button>${R?'<button class="btn sm" data-rclear style="flex:0 0 auto">取消範圍</button>':''}</div>
+   <p class="help" id="rangeHint" style="margin:6px 0 0">${rEdit?'點下方題號加入或移除，選好按「完成選取」。':(R?'要修改範圍，按「點題號選範圍」再點題號加入或移除。':'按「點題號選範圍」，再點下方題號選取要練習的題目。')}</p>
+   </div>
+  ${(()=>{const G=grpInfo(B);const btn=(q,i)=>{const p=prog[q.id]||{},c=(p.lv||0)>=3?'k':(isRed(p)?'w':'');const out=R&&!R.has(i+1)?'out':'';const n=G?G.idx[i]:i+1;return `<button class="gn ${c} ${i===ci?'cur':''} ${out} ${rEdit&&R&&R.has(i+1)?'sel':''}" data-jq="${esc(q.id)}" data-n="${i+1}" aria-label="${G?esc(G.ks[i])+' 第 '+n+' 題':'第 '+n+' 題 '+esc(lab(q))}">${n}</button>`};
+    if(!G)return `<div class="grid">${B.map(btn).join('')}</div>`;
+    let h='',pv=null;B.forEach((q,i)=>{const k=G.ks[i];if(k!==pv){if(pv!==null)h+='</div>';h+=`<div class="gsec">${esc(k)}<span>${G.tot[k]} 題</span></div><div class="grid">`;pv=k}h+=btn(q,i)});return h+'</div>'})()}
+  <div class="btns"><button class="btn" data-jclear>清除這組所有標記</button></div>
+  <p class="help">想略過已熟的題目，到「設定」打開「跳過已熟」。<br>單題可點題目卡右上角的 ☆ 標記已熟。</p>`;
+}
+let rEdit=false;
+function applyRange(r){ls.set('rc-tip-range',true);const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join();if(old===nw)return;if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
+function openJump(){renderJump();$('#jump').hidden=false;$('#sheetBg').hidden=false;const c=$('#jump .gn.cur');if(c)c.scrollIntoView({block:'center'})}
+function closeJump(){rEdit=false;$('#jump').hidden=true;$('#sheetBg').hidden=true}
+$('#goodQ').addEventListener('click',()=>{if(cur)grade(true)});
+$('#badQ').addEventListener('click',()=>{if(cur)grade(false)});
+$('#rangeEdit').addEventListener('click',openJump);
+$('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
+function openSheet(id){closeSheets();$('#'+id).hidden=false;$('#sheetBg').hidden=false}
+function closeSheets(){if(!$('#jump').hidden)closeJump();['subSheet','typeSheet'].forEach(i=>$('#'+i).hidden=true);$('#sheetBg').hidden=true}
+$('#sheetBg').addEventListener('click',closeSheets);
+$('#ddSub').addEventListener('click',()=>openSheet('subSheet'));
+$('#ddType').addEventListener('click',()=>openSheet('typeSheet'));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
+$('#fSub').addEventListener('click',e=>{if(e.target.closest('[data-sub]'))closeSheets()});
+$('#fType').addEventListener('click',e=>{if(e.target.closest('[data-type]'))closeSheets()});
+$('#prevQ').addEventListener('click',goPrev);
+$('#nextQ').addEventListener('click',goNext);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||!$('#review').classList.contains('on'))return;if(e.key==='Escape')closeSheets();if(!$('#jump').hidden)return;if(e.key==='ArrowLeft')goPrev();if(e.key==='ArrowRight')goNext()});
+{let sx=0,sy=0,ok=false;const C=$('#card');
+ C.addEventListener('touchstart',e=>{ok=!e.target.closest('input,textarea,.scroll');const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+ C.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<50){dx<0?goNext():goPrev()}},{passive:true});}
+$('#jump').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const B=base();
+  if(t.hasAttribute('data-jclose')){closeJump();return}
+  if(t.hasAttribute('data-redit')){rEdit=!rEdit;renderJump();return}
+  if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
+  if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
+  if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'})}return}
+  if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
+});
+
+
+/* ---------- bank ---------- */
+let bFilt='all',editing=null,armed=null;
+function arm(key,btn,label){if(armed===key)return true;armed=key;btn.textContent=label;setTimeout(()=>{if(armed===key){armed=null;renderBank()}},3000);return false}
+function renderBank(){
+  $('#subList').innerHTML=bank.subjects.map(s=>`<button class="chip" data-delsub="${esc(s.id)}" title="點兩下刪除">${esc(s.name)}（${bank.questions.filter(q=>q.subject===s.id).length}）✕</button>`).join('')||'<span class="sub">還沒有科目</span>';
+  $('#bSub').innerHTML=[{id:'all',name:'全部'},...bank.subjects].map(s=>`<button class="chip ${bFilt===s.id?'on':''}" data-bsub="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+  const qs=bank.questions.filter(q=>bFilt==='all'||q.subject===bFilt);
+  $('#qList').innerHTML=qs.map(q=>{const p=prog[q.id]||{lv:0,wrong:0};return `<div class="item"><span class="tag">${esc(lab(q))}</span><span class="t">${esc(q.type==='qa'?q.q:q.title)}<br><span class="lv">${esc(subName(q.subject))} · 熟練 ${p.lv}/5 · 錯 ${p.wrong||0} 次</span></span><button class="btn sm" data-edit="${esc(q.id)}">編輯</button><button class="btn sm" data-del="${esc(q.id)}">刪除</button></div>`}).join('')||'<div class="empty-state">這個科目還沒有題目</div>';
+}
+$('#bSub').addEventListener('click',e=>{const b=e.target.closest('[data-bsub]');if(b){bFilt=b.dataset.bsub;renderBank()}});
+$('#subList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-delsub]');if(!b)return;const id=b.dataset.delsub;
+  if(!arm('s'+id,b,'再點一次刪除科目和題目'))return;
+  bank.subjects=bank.subjects.filter(s=>s.id!==id);bank.questions=bank.questions.filter(q=>q.subject!==id);
+  if(filt.sub===id)filt.sub='all';if(bFilt===id)bFilt='all';armed=null;save('bank');renderAll();
+});
+$('#addSub').addEventListener('click',()=>{const v=$('#newSub').value.trim();if(!v)return;bank.subjects.push({id:uid(),name:v});$('#newSub').value='';save('bank');renderAll()});
+$('#qList').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+  if(ed){openEditor(bank.questions.find(q=>q.id===ed.dataset.edit))}
+  if(dl){const id=dl.dataset.del;if(!arm('q'+id,dl,'確定？'))return;bank.questions=bank.questions.filter(q=>q.id!==id);delete prog[id];armed=null;if(cur&&cur.q.id===id)cur=null;save('both');renderAll()}
+});
+$('#addQ').addEventListener('click',()=>openEditor(null));
+
+function splitRow(l){return(/[\t|｜]/.test(l)?l.split(/\t|\||｜/):l.split(/[,，]/)).map(s=>s.trim()).map((s,i)=>i>0&&s==='<'?null:s)}
+function openEditor(q){
+  if(!bank.subjects.length){bank.subjects.push({id:uid(),name:'我的科目'});save('bank');renderBank()}
+  editing=q?q.id:null;
+  const t=q?q.type:'qa';
+  const tableTxt=q&&q.type==='table'?[q.headers,...q.rows].map(r=>r.map(c=>c===null?'<':c).join(' | ')).join('\n'):'';
+  const cycTxt=q&&q.type==='cycle'?q.nodes.map(n=>n.label+(n.note?' | '+n.note:'')).join('\n'):'';
+  const E=$('#editor');E.hidden=false;
+  E.innerHTML=`<div class="row"><div><label for="eSub">科目</label><select id="eSub">${bank.subjects.map(s=>`<option value="${esc(s.id)}" ${(q?q.subject:(bFilt!=='all'?bFilt:''))===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+  <div><label for="eType">題型</label><select id="eType">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${t===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+  <div data-for="qa"><label for="eQ">題目</label><textarea id="eQ">${esc(q&&q.type==='qa'?q.q:'')}</textarea><label for="eA">答案</label><textarea id="eA">${esc(q&&q.type==='qa'?q.a:'')}</textarea></div>
+  <div data-for="table cycle diagram"><label for="eTitle">標題</label><input type="text" id="eTitle" value="${esc(q&&q.type!=='qa'?q.title:'')}" placeholder="例如：細胞胞器與功能"></div>
+  <div data-for="table"><label for="eTable">表格內容</label><textarea id="eTable" style="min-height:160px" placeholder="胞器 | 功能 | 存在於&#10;粒線體 | 產生 ATP | 動植物細胞">${esc(tableTxt)}</textarea>
+   <p class="help">第一行是欄位名稱，之後每行一列。欄位用 | 或 Tab 分隔，欄數每題可以不同。合併儲存格：填 &lt; 和左邊那格合併，填 ^ 和上面那格合併。從 Excel 複製貼上也可以。</p>
+   <div class="row"><label class="check"><input type="checkbox" id="eKeep" ${!q||q.keepFirst!==false?'checked':''}>第一欄當提示，不出題</label>
+   <div><label for="eRatio">出題比例</label><select id="eRatio">${[[.3,'約 30%'],[.5,'約一半'],[.7,'約 70%'],[1,'全部出題']].map(([v,l])=>`<option value="${v}" ${(q&&+q.ratio===v)||(!q&&v===.5)?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
+  <div data-for="cycle"><label for="eCenter">中心文字（可不填）</label><input type="text" id="eCenter" value="${esc(q&&q.type==='cycle'?q.center||'':'')}">
+   <label for="eNodes">步驟（依順序，每行一個）</label><textarea id="eNodes" placeholder="計畫 | Plan&#10;執行 | Do&#10;檢查 | Check&#10;行動 | Act">${esc(cycTxt)}</textarea>
+   <p class="help">要加說明就在 | 後面寫，說明會當作提示顯示。最後一步會自動接回第一步。</p>
+   <label for="eMode">考法</label><select id="eMode">${[['mix','隨機（填空或排序）'],['fill','填空'],['order','排順序']].map(([v,l])=>`<option value="${v}" ${(q&&q.mode===v)||(!q&&v==='mix')?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div data-for="diagram"><label for="eDiag">組織圖資料</label><textarea id="eDiag" style="min-height:200px;font-family:monospace;font-size:13px">${esc(q&&q.type==='diagram'?JSON.stringify({h:q.h,ratio:q.ratio,boxes:q.boxes,edges:q.edges,legend:q.legend},null,1):'')}</textarea>
+   <p class="help">組織圖的方框位置是座標資料，建議把圖片傳給 Claude 幫你產生，再貼到這裡或用匯入。</p></div>
+  <p class="help" id="eMsg" style="color:var(--acc)"></p>
+  <div class="btns"><button class="btn pri" id="eSave">儲存</button><button class="btn" id="eCancel">取消</button></div>`;
+  const sync=()=>{const v=$('#eType').value;E.querySelectorAll('[data-for]').forEach(d=>d.hidden=!d.dataset.for.split(' ').includes(v))};
+  sync();$('#eType').addEventListener('change',sync);
+  $('#eCancel').addEventListener('click',()=>{E.hidden=true;editing=null});
+  $('#eSave').addEventListener('click',saveEditor);
+  E.scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'});
+}
+function saveEditor(){
+  const type=$('#eType').value,subject=$('#eSub').value,msg=$('#eMsg');
+  let q={id:editing||uid(),type,subject};
+  const old=bank.questions.find(x=>x.id===editing);
+  if(old){if(old.src)q.src=old.src;if(old.kind&&old.type===type)q.kind=old.kind}
+  if(type==='qa'){q.q=$('#eQ').value.trim();q.a=$('#eA').value.trim();if(!q.q||!q.a){msg.textContent='題目和答案都要填';return}}
+  if(type==='table'){
+    const lines=$('#eTable').value.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(lines.length<2){msg.textContent='至少要有欄位名稱和一列內容';return}
+    q.title=$('#eTitle').value.trim();q.headers=splitRow(lines[0]);
+    q.rows=lines.slice(1).map(l=>{const r=splitRow(l);while(r.length<q.headers.length)r.push('');return r.slice(0,q.headers.length)});
+    q.keepFirst=$('#eKeep').checked;q.ratio=+$('#eRatio').value;
+  }
+  if(type==='cycle'){
+    const nodes=$('#eNodes').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const[a,...b]=l.split(/\||｜/);return{label:a.trim(),note:b.join('|').trim()}});
+    if(nodes.length<2){msg.textContent='循環圖至少要 2 個步驟';return}
+    if(nodes.length>10){msg.textContent='步驟最多 10 個，太多會擠不下';return}
+    q.title=$('#eTitle').value.trim();q.center=$('#eCenter').value.trim();q.nodes=nodes;q.mode=$('#eMode').value;
+  }
+  if(type==='diagram'){
+    try{const d=JSON.parse($('#eDiag').value);if(!Array.isArray(d.boxes)||!d.boxes.length)throw 0;Object.assign(q,{h:+d.h||60,ratio:+d.ratio||.4,boxes:d.boxes,edges:d.edges||[],legend:d.legend});q.title=$('#eTitle').value.trim()}
+    catch(e){msg.textContent='組織圖資料格式不對';return}
+  }
+  const i=bank.questions.findIndex(x=>x.id===q.id);
+  if(i>=0)bank.questions[i]=q;else bank.questions.push(q);
+  if(cur&&cur.q.id===q.id)cur=null;
+  $('#editor').hidden=true;editing=null;save('bank');renderAll();
+}
+
+/* ---------- import / export ---------- */
+function renderIO(){if(!bank.questions.length){const f=document.querySelector('#io .fold');if(f)f.open=true}$('#exp').value=JSON.stringify({subjects:bank.subjects,questions:bank.questions.map(({id,...r})=>r)},null,1)}
+$('#copyGuide').addEventListener('click',async e=>{const t=$('#aiGuide').textContent;try{await navigator.clipboard.writeText(t);e.target.textContent='已複製，去 claude.ai 貼上'}catch(err){const r=document.createRange();$('#aiGuide').closest('details').open=true;r.selectNodeContents($('#aiGuide'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製轉檔說明',2500)});
+$('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#exp').value);e.target.textContent='已複製'}catch(err){$('#exp').select();e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製',2000)});
+$('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「更新題庫」。`};r.readAsText(f);e.target.value=''});
+$('#dl').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({subjects:bank.subjects,questions:bank.questions,progress:prog})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='複習卡備份-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(err){$('#impMsg').textContent='無法下載，請改用「複製」。'}});
+function parseImp(){
+  try{let raw=$('#imp').value.trim();const i0=raw.indexOf('{'),i1=raw.lastIndexOf('}');if(i0>0||(i1>=0&&i1<raw.length-1))raw=raw.slice(i0,i1+1);const d=JSON.parse(raw);
+    const subs=(d.subjects||[]).filter(s=>s&&s.name).map(s=>({id:String(s.id||uid()),name:String(s.name)}));
+    const qs=(d.questions||[]).filter(q=>q&&TYPES[q.type]).map(q=>({...q,id:uid(),subject:String(q.subject||'')}));
+    if(!qs.length)throw 0;return{subs,qs};
+  }catch(e){$('#impMsg').textContent='格式看不懂，請確認貼上的是完整的題庫內容。';return null}
+}
+$('#update').addEventListener('click',()=>{const d=parseImp();if(d)migrate(bank);if(!d)return;
+  const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
+  const key=q=>q.subject+'|'+(q.type==='qa'?'q|'+q.q:'t|'+q.title);let u=0,a=0;
+  let dup=0;
+  for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;if(bank.questions[i].type!==q.type)delete prog[q.id];bank.questions[i]=q;u++;
+    const extra=bank.questions.filter((x,j)=>j!==i&&key(x)===key(q));for(const x of extra)delete prog[x.id];dup+=extra.length;bank.questions=bank.questions.filter((x,j)=>j===bank.questions.indexOf(q)||key(x)!==key(q))}else{bank.questions.push(q);a++}}
+  const so=d.subs.map(s=>s.name);bank.subjects.sort((x,y)=>{const i=so.indexOf(x.name),j=so.indexOf(y.name);return (i<0?99:i)-(j<0?99:j)});const si={};bank.subjects.forEach((s,i)=>si[s.id]=i);bank.questions=bank.questions.map((q,i)=>[q,i]).sort((x,y)=>((si[x[0].subject]??99)-(si[y[0].subject]??99))||(x[1]-y[1])).map(x=>x[0]);filt.sub=bank.subjects[0]?bank.subjects[0].id:'all';
+  if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
+  save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題${dup?`，合併重複題目 ${dup} 題`:''}，進度都保留。`;$('#imp').value='';renderAll()});
+$('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
+  for(const s of d.subs){const ex=bank.subjects.find(x=>x.name===s.name);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
+  bank.questions.push(...d.qs);save('bank');$('#impMsg').textContent=`已加入 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
+$('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!arm('rep',e.target,'再點一次：清掉現有題庫和進度'))return;armed=null;e.target.textContent='取代全部';
+  bank={subjects:d.subs,questions:d.qs};prog={};cur=null;filt.sub='all';save('both');$('#impMsg').textContent=`已取代為 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
+
+/* ---------- nav ---------- */
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  if(b.dataset.v==='io'){renderIO();renderBank()}if(b.dataset.v==='pref'&&window.__prefSync)window.__prefSync();if(b.dataset.v==='review'){if(!cur)next();setTimeout(()=>window.__maybeCoach&&window.__maybeCoach(),400)}});
+function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else renderCard()}
+{let last=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-last<350&&e.changedTouches.length===1&&!e.target.closest('input,textarea,select')){e.preventDefault();const t=e.target.closest('button,label,[data-act],[data-slot],[data-pool],[role=button]');(t||e.target).click()}last=now},{passive:false})}
+
+/* ---------- 設定：螢幕保持亮著 ---------- */
+{let wl=null,want=ls.get('rc-wake')===true;
+ const msg=(t,bad)=>{const m=$('#wakeMsg');m.textContent=t;m.style.color=bad?'var(--acc)':'var(--ok)'};
+ const upd=()=>{if(!want||wl)msg('',false)};
+ async function lock(){
+   if(!want||wl||document.visibilityState!=='visible')return;
+   if(!('wakeLock' in navigator)){msg('這台裝置或瀏覽器不支援（iPhone 需 iOS 18.4 以上，並從主畫面的 App 開啟）',true);return}
+   try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;upd()});upd()}
+   catch(e){msg('目前無法保持亮著，點一下畫面會再試一次',true)}
+ }
+ function unlock(){if(wl){wl.release().catch(()=>{});wl=null}upd()}
+ let tmp=false;window.__wake={on(){if(!want){tmp=true;want=true;lock()}},off(){if(tmp){tmp=false;want=ls.get('rc-wake')===true;if(!want)unlock()}}};
+ $('#wakeOn').checked=want;
+ $('#wakeOn').addEventListener('change',e=>{want=e.target.checked;ls.set('rc-wake',want);want?lock():unlock()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
+ document.addEventListener('pointerdown',()=>{if(want&&!wl)lock()},{passive:true});
+ lock();}
+{const set=v=>document.documentElement.classList.toggle('calm',v);let v=ls.get('rc-calm')===true;set(v);$('#calmOn').checked=v;
+ $('#calmOn').addEventListener('change',e=>{ls.set('rc-calm',e.target.checked);set(e.target.checked)})}
+{$('#ttsRate').value=String(ls.get('rc-rate')||1);
+ if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsRate').disabled=true}
+ $('#thinkSec').value=String(ls.get('rc-think')??3);$('#thinkSec').addEventListener('change',e=>ls.set('rc-think',+e.target.value));
+ $('#ttsRate').addEventListener('change',e=>{ls.set('rc-rate',+e.target.value);if(TTS)speak('這是朗讀速度的示範')});}
+
+/* ---------- 聽讀模式 ---------- */
+{const S=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
+ const I={hp:S('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'),
+  prev:S('<path d="M19 5 9 12l10 7z" fill="currentColor"/><path d="M6 5v14"/>'),next:S('<path d="M5 5l10 7-10 7z" fill="currentColor"/><path d="M18 5v14"/>'),
+  play:S('<path d="M7 4.5 19 12 7 19.5z" fill="currentColor"/>'),pause:S('<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>'),
+  stop:S('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'),
+  none:S('<path d="M3 12h14"/><path d="m13 7 5 5-5 5"/><path d="M21 6v12"/>'),
+  all:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
+  one:S('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>','<text x="12" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="currentColor" stroke="none">1</text>')};
+ const LOOPS=['none','all','one'],LNAME={none:'不重複播放',all:'題庫循環',one:'單題重複'};
+ const L={on:false,state:'idle',loop:LOOPS.includes(ls.get('rc-loop'))?ls.get('rc-loop'):'none',tok:0,pos:null,saved:null};
+ $('#listenBtn').innerHTML=I.hp;$('#lPrev').innerHTML=I.prev;$('#lNext').innerHTML=I.next;$('#lStop').innerHTML=I.stop;$('#lStop').setAttribute('aria-label','停止，回到這一面開頭');
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const clean=t=>sayFix(t).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/\n+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
+ function chunksOf(text){const out=[];let buf='';for(const seg of clean(text).split(/(?<=[，。；：、！？,;:])/)){if((buf+seg).length>40&&buf){out.push(buf);buf=''}buf+=seg}if(buf)out.push(buf);return out.length?out:['']}
+ function speakParts(parts,from,off,tk){return new Promise(res=>{if(!TTS){setTimeout(()=>res(L.tok===tk),1200);return}
+   let i=from;const rate=+(ls.get('rc-rate')||1);
+   const next=()=>{if(L.tok!==tk){res(false);return}if(i>=parts.length){res(true);return}
+     const base=i===from?off:0,text=parts[i].slice(base);L.pos.chunk=i;L.pos.off=base;
+     if(!text.trim()){i++;next();return}
+     const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=rate;
+     u.onboundary=e=>{if(L.tok===tk&&e.charIndex!=null)L.pos.off=base+e.charIndex};
+     let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);i++;next()};
+     const to=setTimeout(fin,text.length*420/rate+4000);u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)};
+   next()})}
+ const qaSet=()=>new Set(pool().filter(q=>q.type==='qa').map(q=>q.id));
+ function stepQA(dir,wrap){const P=qaSet();if(!P.size)return null;const B=base(),N=B.length;let st=cur?B.findIndex(q=>q.id===cur.q.id):-1;if(st<0)st=dir>0?-1:N;
+   for(let k=1;k<=N;k++){let j=st+dir*k;if(!wrap&&(j<0||j>=N))return null;j=((j%N)+N)%N;if(P.has(B[j].id))return B[j]}return null}
+ function setFace(v){cur.revealed=v;const f=$('#card .flipper');if(f){f.classList.toggle('on',v);f.querySelector('.ffront').setAttribute('aria-hidden',v);f.querySelector('.fback').setAttribute('aria-hidden',!v)}}
+ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+ function upd(){const pl=L.state==='playing';$('#lPlay').innerHTML=pl?I.pause:I.play;$('#lPlay').setAttribute('aria-label',pl?'暫停':'播放');$('#lLoop').innerHTML=I[L.loop];$('#lLoop').setAttribute('aria-label','播放方式：'+LNAME[L.loop]);
+   const B=base(),i=cur?B.findIndex(q=>q.id===cur.q.id):-1;
+   $('#lstat').textContent=`${pl?'聽讀中':L.state==='paused'?'已暫停，按 ▶ 接著念':(L.on&&cur&&cur.revealed?'按 ▶ 從頭念答案':'按 ▶ 開始聽讀')} · ${i>=0?`第 ${i+1}/${B.length} 題 · `:''}${LNAME[L.loop]}`;$('#listenBtn').classList.toggle('on',L.on)}
+ async function run(phase,resume){const tk=++L.tok;L.state='playing';L.saved=null;if(TTS)speechSynthesis.cancel();let ph=phase||'q',r=resume||null;
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){stopListen('這組沒有問答題可以聽讀');return}show(q,true);ph='q';r=null}
+   upd();
+   while(L.tok===tk){const q=cur.q;
+     if(ph==='q'){if(cur.revealed)setFace(false);L.pos={qid:q.id,ph:'q',chunk:0,off:0};
+       if(!await speakParts(chunksOf(q.q),r?r.chunk:0,r?r.off:0,tk))return;r=null;
+       L.pos={qid:q.id,ph:'think',chunk:0,off:0};await sleep((+(ls.get('rc-think')??3))*1000);if(L.tok!==tk)return}
+     ph='q';if(!cur.revealed)setFace(true);L.pos={qid:q.id,ph:'a',chunk:0,off:0};
+     if(!await speakParts(chunksOf(q.a),r?r.chunk:0,r?r.off:0,tk))return;r=null;
+     L.pos=null;await sleep(1200);if(L.tok!==tk)return;
+     if(L.loop==='one')continue;
+     const nq=stepQA(1,L.loop==='all');if(!nq){stopListen('這組題目已經聽完了');return}
+     show(nq,true);upd()}}
+ function halt(){L.tok++;if(TTS)speechSynthesis.cancel()}
+ function pause(){if(L.state!=='playing')return;L.saved=L.pos?{...L.pos}:null;halt();L.state='paused';upd()}
+ function play(){if(!cur){run('q');return}const s=L.saved;L.saved=null;
+   if(s&&s.qid===cur.q.id){if(s.ph==='q'&&!cur.revealed){run('q',s);return}if(s.ph==='think'){run('a');return}if(s.ph==='a'&&cur.revealed){run('a',s);return}}
+   run(cur.revealed?'a':'q')}
+ function stopToTop(){halt();L.saved=null;L.state='idle';upd()}
+ function startListen(){if(!TTS){toast('這台裝置不支援語音朗讀');return}closeSheets();
+   if(!cur||cur.q.type!=='qa'||!qaSet().has(cur.q.id)){const q=stepQA(1,true);if(!q){toast('這組沒有問答題可以聽讀');return}show(q,true)}
+   L.on=true;L.state='idle';L.saved=null;document.body.classList.add('listening');$('#lnav').hidden=false;if(window.__wake)window.__wake.on();upd()}
+ function stopListen(msg){if(!L.on)return;halt();L.on=false;L.state='idle';L.saved=null;document.body.classList.remove('listening');$('#lnav').hidden=true;if(window.__wake)window.__wake.off();$('#listenBtn').classList.remove('on');if(msg)toast(msg)}
+ window.__stopListen=stopListen;
+ $('#card').addEventListener('click',e=>{if(!L.on)return;if(e.target.closest('[data-act],input,textarea,select,label,.chip'))return;e.stopPropagation();
+   if(!cur||cur.q.type!=='qa')return;const v=!cur.revealed;L.saved=null;if(L.state==='playing'){halt();setFace(v);run(v?'a':'q')}else{setFace(v);upd()}},true);
+ $('#listenBtn').addEventListener('click',()=>{ls.set('rc-tip-listen',true);L.on?stopListen():startListen()});
+ $('#lStop').addEventListener('click',stopToTop);
+ $('#lPlay').addEventListener('click',()=>L.state==='playing'?pause():play());
+ $('#lLoop').addEventListener('click',()=>{L.loop=LOOPS[(LOOPS.indexOf(L.loop)+1)%3];ls.set('rc-loop',L.loop);toast(LNAME[L.loop]);upd()});
+ const jump=dir=>{const q=stepQA(dir,dir>0);if(!q){toast(dir<0?'已經是第一題':'已經是最後一題');return}const was=L.state==='playing';halt();L.saved=null;show(q,true);if(was)run('q');else{L.state='idle';upd()}};
+ window.__listen={on:()=>L.on,jump};
+ $('#lPrev').addEventListener('click',()=>jump(-1));$('#lNext').addEventListener('click',()=>jump(1));
+ for(const sel of ['#fSub','#fType','#jump','nav'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
+
+ /* 第一次使用：聽讀功能導引 */
+ function coach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
+   const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
+   const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+     const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
+     if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+   const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
+   const end=()=>{ls.set('rc-tip-listen',true);removeEventListener('resize',place);ov.remove();stopListen();setTimeout(tryRangeCoach,500)};
+   addEventListener('resize',place);
+   step($('#listenBtn'),'<h3>新功能：聽讀模式</h3><p>按這個耳機按鈕，App 會自動念題目和答案給你聽，適合通勤或不方便看螢幕的時候。</p>','下一步',()=>{
+     startListen();requestAnimationFrame(()=>step($('#lnav .lrow'),`<h3>播放控制列</h3><ul class="clist">
+       <li><span>${I.none}</span>播放方式：點一下依序切換「不重複播放」「題庫循環」「單題重複」</li>
+       <li><span>${I.prev}</span>上一題</li>
+       <li><span>${I.next}</span>下一題</li>
+       <li><span>${I.play}</span>播放／暫停，暫停後再按會接著念</li>
+       <li><span>${I.stop}</span>停止，回到目前這一面的開頭</li></ul>
+       <p>聽讀時點卡片可以直接翻面聽答案。再按一次上方的耳機按鈕就會離開聽讀模式。</p>`,'好',end))});
+ }
+ /* 第一次使用：練習範圍導引 */
+ function rangeCoach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
+   const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
+   const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+     const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
+     if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+   const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
+   const end=()=>{ls.set('rc-tip-range',true);removeEventListener('resize',place);ov.remove();closeSheets()};
+   addEventListener('resize',place);
+   step($('#card .cnum'),'<h3>只練某幾題：練習範圍</h3><p>點題號可以跳到任何一題，也可以設定「練習範圍」，只在指定的題目裡反覆練習。</p>','下一步',()=>{
+     openJump();$('#jump').scrollTop=0;setTimeout(()=>step($('#jump .rbox'),`<h3>設定練習範圍</h3><ul class="clist">
+       <li><span>①</span>按「點題號選範圍」</li>
+       <li><span>②</span>點下方題號加入或移除，選好按「完成選取」</li>
+       <li><span>③</span>不想用了就按「取消範圍」</li></ul>
+       <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
+ }
+ function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!Object.keys(rangeMap).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
+ window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
+ setTimeout(window.__maybeCoach,900);
+/* 使用說明 */
+{const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
+ $('#helpBtn').addEventListener('click',open);$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#helpSheet').hidden)close()});}
+/* 第一次使用：匯入導引 */
+function importCoach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
+  const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
+  const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+    const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
+    if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+  const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
+  const end=()=>{ls.set('rc-tip-import',true);removeEventListener('resize',place);ov.remove()};
+  addEventListener('resize',place);
+  step(document.querySelector('nav [data-v="io"]'),'<h3>第一次使用</h3><p>題庫還是空的，先到「題庫」匯入題庫。</p>','下一步',()=>{
+    document.querySelector('nav [data-v="io"]').click();const f=document.querySelector('#io .fold');if(f)f.open=true;scrollTo(0,0);
+    const fb=document.getElementById('impFile'),tg=fb?fb.closest('label'):$('#imp');setTimeout(()=>step(tg,`<h3>匯入題庫</h3><p>${fb?'按「選擇題庫檔」選取拿到的題庫檔':'把題庫內容貼在這裡'}，再按「更新題庫」。</p><p>匯入後回到「複習」就可以開始了。</p>`,'好',end),300)});
+}
+
+/* 設定頁：一行式設定、說明展開、選項面板 */
+{const OD={fOrder:{seq:'照題庫順序一題一題來',rand:'答錯的題目會比較常出現'},thinkSec:{0:'念完題目馬上念答案'}};
+ const clean=t=>t.replace(/（預設）/,'');
+ const sync=()=>document.querySelectorAll('#pref [data-pick]').forEach(r=>{const s=$('#'+r.dataset.pick),o=s.options[s.selectedIndex];r.querySelector('.sval').textContent=o?clean(o.text):'';r.classList.toggle('dis',s.disabled)});
+ window.__prefSync=sync;
+ const close=()=>{$('#prefSheet').hidden=true;$('#prefBg').hidden=true};
+ const open=id=>{const s=$('#'+id),row=document.querySelector(`#pref [data-pick="${id}"]`),name=row.querySelector('.sname').firstChild.textContent.trim();
+   $('#prefSheet').innerHTML=`<div class="grip"></div><h3>${esc(name)}</h3>`+[...s.options].map(o=>{const d=(OD[id]||{})[o.value];return `<button type="button" class="popt ${o.value===s.value?'on':''}" data-v="${esc(o.value)}"><span>${esc(clean(o.text))}${/（預設）/.test(o.text)?'<em>預設</em>':''}${d?`<small>${esc(d)}</small>`:''}</span></button>`}).join('');
+   $('#prefSheet').dataset.for=id;$('#prefSheet').setAttribute('aria-label',name);$('#prefSheet').hidden=false;$('#prefBg').hidden=false};
+ $('#prefBg').addEventListener('click',close);
+ $('#prefSheet').addEventListener('click',e=>{const b=e.target.closest('.popt');if(!b)return;const s=$('#'+$('#prefSheet').dataset.for);if(s.value!==b.dataset.v){s.value=b.dataset.v;s.dispatchEvent(new Event('change',{bubbles:true}))}close();sync()});
+ $('#pref').addEventListener('click',e=>{const i=e.target.closest('.sinfo');
+   if(i){e.preventDefault();e.stopPropagation();const row=i.closest('.srow'),d=row.nextElementSibling;if(d&&d.classList.contains('sdesc')){d.hidden=!d.hidden;i.classList.toggle('on',!d.hidden)}return}
+   const r=e.target.closest('[data-pick]');if(r&&!r.classList.contains('dis'))open(r.dataset.pick)});
+ $('#pref').addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('[data-pick]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(r.dataset.pick)}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#prefSheet').hidden)close()});
+ sync();setTimeout(sync,500);
+}
+
+}
+renderAll();
+(function(){var dp=null,b=document.getElementById('instBtn');
+var standalone=function(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true};
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(standalone())return;dp=e;b.hidden=false});
+b.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(r){if(r&&r.outcome==='accepted')b.hidden=true;dp=null}).catch(function(){})});
+window.addEventListener('appinstalled',function(){b.hidden=true;dp=null;var t=document.getElementById('toast');if(t){t.textContent='已安裝，請從主畫面「複習卡」開啟';t.hidden=false;setTimeout(function(){t.hidden=true},3500)}});
+})();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
