@@ -162,6 +162,7 @@ body.listening #cnav{display:none}
 .hsec{border-top:1px solid var(--line);padding:12px 0 4px}.hsec:first-of-type{border-top:0}
 .hsec h3{font-size:17px;font-weight:900;margin:0 0 6px}.hsec p,.hsec li{font-size:15px;line-height:1.7;margin:0 0 4px}.hsec ul{margin:0;padding-left:20px}
 .xbtn,.row>.xbtn{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}.xbtn svg{width:20px;height:20px}
+.pv{flex:none;font-size:13px;font-weight:800;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-left:auto}.popt.on .pv{margin-right:4px}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -256,6 +257,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <div class="panel slist">
       <div class="srow" data-pick="ttsRate" role="button" tabindex="0"><span class="sname">朗讀速度</span><span class="sval"></span>
         <select id="ttsRate" hidden><option value="0.8">慢</option><option value="1">正常（預設）</option><option value="1.2">快</option><option value="1.4">很快</option></select></div>
+      <div class="srow" data-pick="ttsVoice" role="button" tabindex="0"><span class="sname">朗讀聲音</span><span class="sval"></span>
+        <select id="ttsVoice" hidden><option value="">系統預設</option></select></div>
       <div class="srow" data-pick="thinkSec" role="button" tabindex="0"><span class="sname">聽讀的思考時間<button type="button" class="sinfo" aria-label="說明">i</button></span><span class="sval"></span>
         <select id="thinkSec" hidden><option value="0">不停頓</option><option value="3">3 秒（預設）</option><option value="5">5 秒</option><option value="10">10 秒</option></select></div>
       <p class="sdesc" hidden>聽讀模式念完題目後，停多久再念答案。答案念完後才開始計算下一題。</p>
@@ -553,13 +556,20 @@ function cardHead(q){
 }
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 const sayFix=t=>String(t).replace(/(^|[^A-Za-z])([A-Za-z]{1,5})[-\s]?(\d{3,})/g,(m,pre,a,d)=>pre+a.toUpperCase().split('').join(' ')+' '+[...d].map(c=>'零一二三四五六七八九'[c]).join('')).replace(/([A-Za-z])-(?=\d)/g,'$1 ').replace(/[A-Za-z]+/g,w=>{const up=(w.match(/[A-Z]/g)||[]).length;if(w.length<2||up<2||up/w.length<.5||SAY_WORD.has(w.toUpperCase()))return w;return ' '+w.toUpperCase().split('').join(' ')+' '});const SAY_WORD=new Set(['LEVEL','NASAMS']);let speaking=false;
-function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+function zhVoices(){if(!TTS)return[];const rk=v=>/zh[-_]TW|Hant/i.test(v.lang)?0:/zh[-_]HK|yue/i.test(v.lang)?1:2;return speechSynthesis.getVoices().filter(v=>/^(zh|cmn|yue)/i.test(v.lang)).sort((a,b)=>rk(a)-rk(b)||(/Natural|Online|Google/i.test(b.name)-/Natural|Online|Google/i.test(a.name))||a.name.localeCompare(b.name))}
+function userVoice(){const id=ls.get('rc-voice');if(!id||!TTS)return null;return speechSynthesis.getVoices().find(v=>v.voiceURI===id)||null}
+function applyVoice(u){const v=userVoice();if(v){u.voice=v;u.lang=v.lang}return u}
+const voiceName=v=>v.name.replace(/^Microsoft\s+/,'').replace(/\s*-\s*Chinese.*$/i,'').replace(/\s*Online\s*\(Natural\)/i,'（自然語音）').trim();
+const voiceDesc=v=>(/zh[-_]TW|Hant/i.test(v.lang)?'台灣':/zh[-_]HK|yue/i.test(v.lang)?'香港':/zh[-_](CN|Hans)|cmn/i.test(v.lang)?'中國大陸':v.lang)+(v.localService===false?'・需連網':'');
+function fillVoices(){const s=document.getElementById('ttsVoice');if(!s)return;const cur=ls.get('rc-voice')||'';
+  s.innerHTML='<option value="">系統預設</option>'+zhVoices().map(v=>`<option value="${esc(v.voiceURI)}">${esc(voiceName(v))}</option>`).join('');
+  s.value=[...s.options].some(o=>o.value===cur)?cur:'';if(window.__prefSync)window.__prefSync()}
 function stopSpeak(){if(TTS&&(speaking||speechSynthesis.speaking))speechSynthesis.cancel();speaking=false}
 function speak(text){if(!TTS)return;speechSynthesis.cancel();
   const t=sayFix(text).replace(/\(([一二三四五六七八九十]+)\)/g,'$1、').replace(/[\n]+/g,'。').replace(/[（(]/g,'，').replace(/[）)]/g,'，');
-  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);
+  const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);applyVoice(u);
   u.onend=u.onerror=()=>{speaking=false};speaking=true;speechSynthesis.speak(u)}
-if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
+if(TTS&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>fillVoices();
 function figure(q,ans){
   let h='';const A=t=>ans?`<span class="av">${t}</span>`:'';
   if(q.type==='table'){
@@ -833,7 +843,9 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
 {const set=v=>document.documentElement.classList.toggle('calm',v);let v=ls.get('rc-calm')===true;set(v);$('#calmOn').checked=v;
  $('#calmOn').addEventListener('change',e=>{ls.set('rc-calm',e.target.checked);set(e.target.checked)})}
 {$('#ttsRate').value=String(ls.get('rc-rate')||1);
- if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsRate').disabled=true}
+ if(!TTS){$('#ttsMsg').textContent='這台裝置或瀏覽器不支援語音朗讀';$('#ttsRate').disabled=true;$('#ttsVoice').disabled=true}
+ fillVoices();setTimeout(fillVoices,800);
+ $('#ttsVoice').addEventListener('change',e=>{ls.set('rc-voice',e.target.value);if(TTS)speak('這是目前的朗讀聲音')});
  $('#thinkSec').value=String(ls.get('rc-think')??3);$('#thinkSec').addEventListener('change',e=>ls.set('rc-think',+e.target.value));
  $('#ttsRate').addEventListener('change',e=>{ls.set('rc-rate',+e.target.value);if(TTS)speak('這是朗讀速度的示範')});}
 
@@ -857,7 +869,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
    const next=()=>{if(L.tok!==tk){res(false);return}if(i>=parts.length){res(true);return}
      const base=i===from?off:0,text=parts[i].slice(base);L.pos.chunk=i;L.pos.off=base;
      if(!text.trim()){i++;next();return}
-     const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=rate;
+     const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=rate;applyVoice(u);
      u.onboundary=e=>{if(L.tok===tk&&e.charIndex!=null)L.pos.off=base+e.charIndex};
      let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);i++;next()};
      const to=setTimeout(fin,text.length*420/rate+4000);u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)};
@@ -965,12 +977,12 @@ function importCoach(){const ov=document.createElement('div');ov.className='coac
  const clean=t=>t.replace(/（預設）/,'');
  const sync=()=>document.querySelectorAll('#pref [data-pick]').forEach(r=>{const s=$('#'+r.dataset.pick),o=s.options[s.selectedIndex];r.querySelector('.sval').textContent=o?clean(o.text):'';r.classList.toggle('dis',s.disabled)});
  window.__prefSync=sync;
- const close=()=>{$('#prefSheet').hidden=true;$('#prefBg').hidden=true};
+ const close=()=>{$('#prefSheet').hidden=true;$('#prefBg').hidden=true;stopSpeak()};
  const open=id=>{const s=$('#'+id),row=document.querySelector(`#pref [data-pick="${id}"]`),name=row.querySelector('.sname').firstChild.textContent.trim();
-   $('#prefSheet').innerHTML=`<div class="grip"></div><h3>${esc(name)}</h3>`+[...s.options].map(o=>{const d=(OD[id]||{})[o.value];return `<button type="button" class="popt ${o.value===s.value?'on':''}" data-v="${esc(o.value)}"><span>${esc(clean(o.text))}${/（預設）/.test(o.text)?'<em>預設</em>':''}${d?`<small>${esc(d)}</small>`:''}</span></button>`}).join('');
+   $('#prefSheet').innerHTML=`<div class="grip"></div><h3>${esc(name)}</h3>`+[...s.options].map(o=>{const d=(OD[id]||{})[o.value];const vd=id==='ttsVoice'?(o.value?(v=>v?voiceDesc(v):'')(speechSynthesis.getVoices().find(x=>x.voiceURI===o.value)):'由瀏覽器自動選擇'):'';const dd=d||vd;return `<button type="button" class="popt ${o.value===s.value?'on':''}" data-v="${esc(o.value)}"><span>${esc(clean(o.text))}${/（預設）/.test(o.text)?'<em>預設</em>':''}${dd?`<small>${esc(dd)}</small>`:''}</span>${id==='ttsVoice'&&TTS?`<span class="pv" role="button" data-pv="${esc(o.value)}">▶ 試聽</span>`:''}</button>`}).join('')+(id==='ttsVoice'&&s.options.length<2?'<p class="phelp">這台裝置沒有找到其他中文聲音。電腦建議用 Edge 開啟，會有比較自然的聲音。</p>':'');
    $('#prefSheet').dataset.for=id;$('#prefSheet').setAttribute('aria-label',name);$('#prefSheet').hidden=false;$('#prefBg').hidden=false};
  $('#prefBg').addEventListener('click',close);
- $('#prefSheet').addEventListener('click',e=>{const b=e.target.closest('.popt');if(!b)return;const s=$('#'+$('#prefSheet').dataset.for);if(s.value!==b.dataset.v){s.value=b.dataset.v;s.dispatchEvent(new Event('change',{bubbles:true}))}close();sync()});
+ $('#prefSheet').addEventListener('click',e=>{const pv=e.target.closest('.pv');if(pv){e.stopPropagation();if(!TTS)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('您好，這是朗讀聲音的試聽。');u.lang='zh-TW';u.rate=+(ls.get('rc-rate')||1);const v=speechSynthesis.getVoices().find(x=>x.voiceURI===pv.dataset.pv);if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u);return}const b=e.target.closest('.popt');if(!b)return;const s=$('#'+$('#prefSheet').dataset.for);if(s.value!==b.dataset.v){s.value=b.dataset.v;s.dispatchEvent(new Event('change',{bubbles:true}))}close();sync()});
  $('#pref').addEventListener('click',e=>{const i=e.target.closest('.sinfo');
    if(i){e.preventDefault();e.stopPropagation();const row=i.closest('.srow'),d=row.nextElementSibling;if(d&&d.classList.contains('sdesc')){d.hidden=!d.hidden;i.classList.toggle('on',!d.hidden)}return}
    const r=e.target.closest('[data-pick]');if(r&&!r.classList.contains('dis'))open(r.dataset.pick)});
