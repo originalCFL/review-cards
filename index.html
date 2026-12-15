@@ -464,9 +464,13 @@ const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
 
-let rangeMap=ls.get('rc-range')||{};
-const rKey=()=>filt.sub+'|'+filt.type;
-function rangeSet(){const r=rangeMap[rKey()];return r&&r.length?new Set(r):null}
+let rangeMap=ls.get('rc-range2')||null;
+function migrateRange(){if(rangeMap)return;if(!bank.questions.length&&Object.keys(ls.get('rc-range')||{}).length)return;rangeMap={};const old=ls.get('rc-range')||{};
+  for(const [k,pos] of Object.entries(old)){const [sub,type]=k.split('|');const B=bank.questions.filter(q=>(sub==='all'||q.subject===sub)&&(type==='all'||lab(q)===type));
+    const ids=(pos||[]).map(n=>B[n-1]&&B[n-1].id).filter(Boolean);if(ids.length)rangeMap[sub]=[...new Set([...(rangeMap[sub]||[]),...ids])]}
+  ls.set('rc-range2',rangeMap)}
+const rKey=()=>filt.sub;
+function rangeSet(){if(!rangeMap)migrateRange();if(!rangeMap)return null;const ids=rangeMap[rKey()];if(!ids||!ids.length)return null;const S=new Set(ids),R=new Set();base().forEach((q,i)=>{if(S.has(q.id))R.add(i+1)});return R}
 function grpInfo(B){const ks=B.map(lab),seen=new Set();let pv=null;for(const k of ks){if(k!==pv){if(seen.has(k))return null;seen.add(k);pv=k}}if(seen.size<2)return null;const c={},tot={},idx=[];ks.forEach(k=>tot[k]=(tot[k]||0)+1);ks.forEach(k=>{c[k]=(c[k]||0)+1;idx.push(c[k])});return{ks,idx,tot}}
 function fmtRangeB(r,B){const g=grpInfo(B);if(!g)return `第 ${fmtRange(r)} 題`;const by=[];r.forEach(n=>{const k=g.ks[n-1];if(k===undefined)return;let e=by.find(x=>x.k===k);if(!e)by.push(e={k,a:[]});e.a.push(g.idx[n-1])});return by.map(e=>`${e.k} ${fmtRange(e.a)}`).join('、')}
 function fmtRange(r){const o=[];for(let i=0;i<r.length;i++){let j=i;while(j+1<r.length&&r[j+1]===r[j]+1)j++;o.push(j>i?`${r[i]}～${r[j]}`:`${r[i]}`);i=j}return o.join('、')}
@@ -536,7 +540,7 @@ function stat(){
   const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
   $('#stat').textContent=`${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
-  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=`練習範圍：${fmtRangeB(rangeMap[rKey()],base())}（共 ${R.size} 題）`}else rb.hidden=true;
+  const rb=$('#rangeBar');if(R){rb.hidden=false;$('#rangeTxt').textContent=(R.size?`練習範圍：${fmtRangeB([...R].sort((a,b)=>a-b),base())}（共 ${R.size} 題）`:'練習範圍內沒有這個題型的題目')}else rb.hidden=true;
 }
 
 function ringPos(i,n){const a=(-90+i*360/n)*Math.PI/180;return[50+37*Math.cos(a),50+37*Math.sin(a)]}
@@ -673,13 +677,13 @@ function renderJump(){
   <p class="help">想略過已熟的題目，到「設定」打開「跳過已熟」。<br>單題可點題目卡右上角的 ☆ 標記已熟。</p>`;
 }
 let rEdit=false;
-function applyRange(r){ls.set('rc-tip-range',true);const old=(rangeMap[rKey()]||[]).join(),nw=(r||[]).join();if(old===nw)return;if(r&&r.length)rangeMap[rKey()]=r;else delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
+function applyRange(r){ls.set('rc-tip-range',true);if(!rangeMap)migrateRange();if(!rangeMap)rangeMap={};const B=base(),vis=new Set(B.map(q=>q.id)),keep=(rangeMap[rKey()]||[]).filter(id=>!vis.has(id)),ids=[...keep,...(r||[]).map(n=>B[n-1]&&B[n-1].id).filter(Boolean)];const old=(rangeMap[rKey()]||[]).slice().sort().join(),nw=ids.slice().sort().join();if(old===nw)return;if(ids.length)rangeMap[rKey()]=ids;else delete rangeMap[rKey()];ls.set('rc-range2',rangeMap);cur=null;next(true);if(!$('#jump').hidden)renderJump();stat()}
 function openJump(){renderJump();$('#jump').hidden=false;$('#sheetBg').hidden=false;const c=$('#jump .gn.cur');if(c)c.scrollIntoView({block:'center'})}
 function closeJump(){rEdit=false;$('#jump').hidden=true;$('#sheetBg').hidden=true}
 $('#goodQ').addEventListener('click',()=>{if(cur)grade(true)});
 $('#badQ').addEventListener('click',()=>{if(cur)grade(false)});
 $('#rangeEdit').addEventListener('click',openJump);
-$('#rangeOff').addEventListener('click',()=>{delete rangeMap[rKey()];ls.set('rc-range',rangeMap);cur=null;next();});
+$('#rangeOff').addEventListener('click',()=>{if(!rangeMap)migrateRange();if(!rangeMap)rangeMap={};delete rangeMap[rKey()];ls.set('rc-range2',rangeMap);cur=null;next();});
 function openSheet(id){closeSheets();$('#'+id).hidden=false;$('#sheetBg').hidden=false}
 function closeSheets(){if(!$('#jump').hidden)closeJump();['subSheet','typeSheet'].forEach(i=>$('#'+i).hidden=true);$('#sheetBg').hidden=true}
 $('#sheetBg').addEventListener('click',closeSheets);
@@ -699,7 +703,7 @@ $('#jump').addEventListener('click',e=>{
   if(t.hasAttribute('data-jclose')){closeJump();return}
   if(t.hasAttribute('data-redit')){rEdit=!rEdit;renderJump();return}
   if(t.hasAttribute('data-rclear')){rEdit=false;applyRange(null);renderJump();return}
-  if(t.dataset.jq&&rEdit){const S=new Set(rangeMap[rKey()]||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
+  if(t.dataset.jq&&rEdit){const S=new Set(rangeSet()||[]),n=+t.dataset.n;S.has(n)?S.delete(n):S.add(n);applyRange([...S].sort((a,b)=>a-b));renderJump();return}
   if(t.dataset.jq){const q=byId(t.dataset.jq);if(q){closeJump();show(q,true);$('#card').scrollIntoView({behavior:document.documentElement.classList.contains('calm')?'auto':'smooth',block:'start'})}return}
   if(t.hasAttribute('data-jclear')){if(!arm('jclear',t,'再點一次確認清除'))return;armed=null;B.forEach(q=>{const p=P(q.id);p.lv=0;p.bad=false;p.wrong=0;p.right=0;delete p.cells});save('prog');stat();renderJump();if(cur)renderCard()}
 });
@@ -952,7 +956,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
        <li><span>③</span>不想用了就按「取消範圍」</li></ul>
        <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
  }
- function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!Object.keys(rangeMap).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
+ function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
  window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
  setTimeout(window.__maybeCoach,900);
 /* 使用說明 */
