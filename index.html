@@ -958,6 +958,10 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
  window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
+ /* 題型標籤修正（暫時） */
+ (()=>{try{const H=["9donc8","ty69bs","4kbl5l","1di1xvp","3tdxv9"],fh=t=>{let x=0x811c9dc5;for(const c of String(t||'')){x^=c.codePointAt(0);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
+   const hit=bank.questions.filter(q=>q.kind!=='申論'&&H.includes(fh(q.subject+'|'+q.type+'|'+(q.q||q.title))));if(!hit.length)return;
+   if(!rangeMap)migrateRange();hit.forEach(q=>q.kind='申論');save('bank');renderFilters();if(cur)renderCard();stat()}catch(e){}})();
  setTimeout(window.__maybeCoach,900);
 /* 使用說明 */
 {const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
