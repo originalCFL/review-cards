@@ -34,6 +34,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .stamp{position:absolute;inset:-1px;border-radius:18px;pointer-events:none;opacity:0;z-index:5}.stamp.ok{background:#16a34a}.stamp.ng{background:#dc2626}
 .swbg{position:fixed;border-radius:18px;pointer-events:none;z-index:0;opacity:0}
 #card{z-index:1}
+.nosel #card,.nosel #cnav{display:none}.dd.ph{border-color:#f3c64a;color:var(--mut)}
 .qzc{cursor:default;min-height:0}.card.qzc>*{flex:0 0 auto}.qzin.one{min-height:0;height:auto;resize:none}.qzset{padding:16px}.qzl{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:700}.qzset .qzl:first-child{margin-top:0}
 .qzgrid{margin-top:8px}.qzgk{font-size:13px;color:var(--mut);margin:10px 0 4px}.qznums{display:flex;flex-wrap:wrap;gap:6px}.qznums .gn{min-width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.qznums .gn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .qzgo{width:100%;margin-top:14px;min-height:46px}.qzh{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut)}.qzx{background:none;border:1px solid var(--line);color:var(--mut);cursor:pointer}
@@ -491,7 +492,7 @@ const unwrap=r=>r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined&&!
 })();
 
 /* ---------- review ---------- */
-let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:(bank.subjects[0]||{id:'all'}).id,type:'all',wrong:false},cur=null;
+let filt={skip:ls.get('rc-skip')===true,order:ls.get('rc-order')==='rand'?'rand':'seq',sub:ls.get('rc-fsub')||null,type:ls.get('rc-ftype')||null,wrong:false},cur=null;
 const subName=id=>(bank.subjects.find(s=>s.id===id)||{}).name||'未分類';
 const isRed=p=>!!p&&(p.bad!==undefined?p.bad:(p.wrong>0&&(p.lv||0)<3));
 const P=id=>prog[id]||(prog[id]={lv:0,right:0,wrong:0});
@@ -510,7 +511,7 @@ function pool(){
   const R=rangeSet();
   return base().filter((q,i)=>(!R||R.has(i+1))&&(!filt.wrong||isRed(prog[q.id]))&&(!filt.skip||((prog[q.id]||{}).lv||0)<3));
 }
-function base(){return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
+function base(){if(!filt.sub||!filt.type)return[];return bank.questions.filter(q=>(filt.sub==='all'||q.subject===filt.sub)&&(filt.type==='all'||lab(q)===filt.type))}
 const posKey=()=>filt.sub+'|'+filt.type+'|'+(filt.wrong?1:0)+(filt.skip?'s':'');
 let posMap=ls.get('rc-pos')||{};
 function pickSeq(fromStart){
@@ -562,14 +563,14 @@ function goNext(){if(window.__listen&&window.__listen.on()){window.__listen.jump
 function updNav(){$('#goodQ').disabled=$('#badQ').disabled=!cur;$('#prevQ').disabled=!cur||(filt.order==='rand'?hi<=0:!stepSeq(-1));$('#nextQ').disabled=!cur}
 
 function renderFilters(){
-  if(filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub='all';
+  if(filt.sub&&filt.sub!=='all'&&!bank.subjects.some(s=>s.id===filt.sub))filt.sub=null;
   const subs=[...bank.subjects,{id:'all',name:'全部混合'}];
   $('#fSub').innerHTML=subs.map(s=>`<button class="chip ${filt.sub===s.id?'on':''}" data-sub="${esc(s.id)}">${esc(s.name)}</button>`).join('');
-  $('#ddSubT').textContent=(subs.find(s=>s.id===filt.sub)||{name:'全部混合'}).name;
-  $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type!=='all'&&!ks.includes(filt.type))filt.type='all';return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
-  $('#ddTypeT').textContent=filt.type==='all'?'全部題型':filt.type;
+  $('#ddSubT').textContent=!filt.sub?'選擇科目':(subs.find(s=>s.id===filt.sub)||{name:'全部混合'}).name;
+  $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>!filt.sub||filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type&&filt.type!=='all'&&!ks.includes(filt.type))filt.type=null;if(filt.sub&&ks.length<=1&&filt.type!=='all'){filt.type='all';ls.set('rc-ftype','all')}return [['all','全部題型'],...(ks.length>1?ks.map(k=>[k,k]):[])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
+  $('#ddTypeT').textContent=!filt.type?'選擇題型':filt.type==='all'?'全部題型':filt.type;$('#ddSub').classList.toggle('ph',!filt.sub);$('#ddType').classList.toggle('ph',!filt.type);
 }
-function stat(){
+function stat(){const ns=!filt.sub||!filt.type;$('#review').classList.toggle('nosel',ns&&bank.questions.length>0);if(ns){$('#stat').textContent='';$('#rangeBar').hidden=true;return}
   const R=rangeSet(),p=base().filter((q,i)=>!R||R.has(i+1));const m=p.filter(q=>((prog[q.id]||{}).lv||0)>=3).length;
   const fl=[filt.wrong&&'只複習錯題',filt.skip&&'跳過已熟'].filter(Boolean);
   $('#stat').textContent=`${R?'範圍內':'這組'} ${p.length} 題，已熟 ${m} 題${fl.length?' · 篩選：'+fl.join('、'):''}`;
@@ -660,7 +661,7 @@ function figure(q,ans){
 }
 function renderCard(anim){
   const el=$('#card');stat();updNav();
-  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！<br>到「設定」關閉「跳過已熟」，就能再複習一輪。':'這個篩選條件下沒有題目。<br>換個科目或題型，或到「設定」調整練習篩選。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
+  if(!cur){el.innerHTML=`<div class="empty-state">${bank.questions.length&&(!filt.sub||!filt.type)?'':bank.questions.length?(filt.skip&&base().length?'這組題目都標成已熟了！<br>到「設定」關閉「跳過已熟」，就能再複習一輪。':'這個篩選條件下沒有題目。<br>換個科目或題型，或到「設定」調整練習篩選。'):'題庫還是空的，到「題庫」匯入或新增題目吧。'}</div>`;return}
   const q=cur.q,src=q.src?`<p class="sub" style="margin:12px 0 0">出處：${esc(q.src)}</p>`:'';
   el.classList.add('flipwrap');
   let h='';
@@ -694,8 +695,8 @@ $('#card').addEventListener('click',e=>{
   if(a==='good')grade(true);
   if(a==='again')grade(false);
 });
-$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;renderFilters();cur=null;next()}});
-$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;renderFilters();cur=null;next()}});
+$('#fSub').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){filt.sub=b.dataset.sub;ls.set('rc-fsub',filt.sub);renderFilters();cur=null;next()}});
+$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){filt.type=b.dataset.type;ls.set('rc-ftype',filt.type);renderFilters();cur=null;next()}});
 $('#fWrong').addEventListener('change',e=>{filt.wrong=e.target.checked;cur=null;next()});
 $('#fOrder').value=filt.order;
 $('#fOrder').addEventListener('change',e=>{filt.order=e.target.value;ls.set('rc-order',filt.order);cur=null;next()});
@@ -783,7 +784,7 @@ $('#subList').addEventListener('click',e=>{
   const b=e.target.closest('[data-delsub]');if(!b)return;const id=b.dataset.delsub;
   if(!arm('s'+id,b,'再點一次刪除科目和題目'))return;
   bank.subjects=bank.subjects.filter(s=>s.id!==id);bank.questions=bank.questions.filter(q=>q.subject!==id);
-  if(filt.sub===id)filt.sub='all';if(bFilt===id)bFilt='all';armed=null;save('bank');renderAll();
+  if(filt.sub===id){filt.sub=null;ls.set('rc-fsub',null)}if(bFilt===id)bFilt='all';armed=null;save('bank');renderAll();
 });
 $('#addSub').addEventListener('click',()=>{const v=$('#newSub').value.trim();if(!v)return;bank.subjects.push({id:uid(),name:v});$('#newSub').value='';save('bank');renderAll()});
 $('#qList').addEventListener('click',e=>{
@@ -879,7 +880,7 @@ $('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   for(const s of d.subs){const ex=findSub(s);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
   bank.questions.push(...d.qs);save('bank');$('#impMsg').textContent=`已加入 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
 $('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!arm('rep',e.target,'再點一次：清掉現有題庫和進度'))return;armed=null;e.target.textContent='取代全部';
-  bank={subjects:d.subs,questions:d.qs};prog={};cur=null;filt.sub='all';save('both');$('#impMsg').textContent=`已取代為 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
+  bank={subjects:d.subs,questions:d.qs};prog={};cur=null;filt.sub=null;filt.type=null;ls.set('rc-fsub',null);ls.set('rc-ftype',null);save('both');$('#impMsg').textContent=`已取代為 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
 
 /* ---------- nav ---------- */
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
@@ -901,10 +902,10 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
  function setup(){
   if(!bank.subjects.some(s=>s.id===Z.sub))Z.sub=(bank.subjects[0]||{}).id||null;
   if(!Z.sub)return `<div class="card qzc"><div class="empty-state">題庫還是空的，先到「題庫」匯入題庫。</div></div>`;
-  const ks=[...new Set(bank.questions.filter(q=>q.subject===Z.sub).map(lab))];if(Z.type!=='all'&&!ks.includes(Z.type))Z.type='all';
+  const ks=[...new Set(bank.questions.filter(q=>q.subject===Z.sub).map(lab))];if(Z.type!=='all'&&(!ks.includes(Z.type)||ks.length<=1))Z.type='all';
   const B=zb(),ids=new Set(B.map(q=>q.id)),sel=(Z.sel[selKey()]||[]).filter(id=>ids.has(id)),S=new Set(sel),n=Z.mode==='pick'?sel.length:B.length;
   let h=`<div class="panel qzset"><div class="qzl">科目</div><div class="chips">${bank.subjects.map(s=>`<button class="chip ${Z.sub===s.id?'on':''}" data-zsub="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`;
-  h+=`<div class="qzl">題型</div><div class="chips">${[['all','全部題型'],...ks.map(k=>[k,k])].map(([k,v])=>`<button class="chip ${Z.type===k?'on':''}" data-ztype="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
+  h+=`<div class="qzl">題型</div><div class="chips">${[['all','全部題型'],...(ks.length>1?ks.map(k=>[k,k]):[])].map(([k,v])=>`<button class="chip ${Z.type===k?'on':''}" data-ztype="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
   h+=`<div class="qzl">題目</div><div class="chips"><button class="chip ${Z.mode!=='pick'?'on':''}" data-zmode="all">全部（${B.length} 題）</button><button class="chip ${Z.mode==='pick'?'on':''}" data-zmode="pick">自己選題</button></div>`;
   if(Z.mode==='pick'){const gs=[];B.forEach(q=>{const o=numOf(q),dm=/【([易中難])】/.exec(q.src||''),gk=(o.k&&dm?o.k+' · ':o.k)+(dm?dm[1]:'');let e=gs[gs.length-1];if(!e||e.k!==gk)gs.push(e={k:gk,a:[]});e.a.push([q,o.n])});
    h+=`<div class="qzgrid">`+gs.map(g=>(g.k?`<div class="qzgk">${esc(g.k)}</div>`:'')+`<div class="qznums">${g.a.map(([q,n])=>`<button class="gn ${S.has(q.id)?'on':''}" data-zpick="${esc(q.id)}">${n}</button>`).join('')}</div>`).join('')+`</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-zall="1">全選</button><button class="btn sm" data-zall="0">清除</button></div>`}
