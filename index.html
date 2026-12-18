@@ -163,6 +163,9 @@ body.listening #cnav{display:none}
 .hsec h3{font-size:17px;font-weight:900;margin:0 0 6px}.hsec p,.hsec li{font-size:15px;line-height:1.7;margin:0 0 4px}.hsec ul{margin:0;padding-left:20px}
 .xbtn,.row>.xbtn{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}.xbtn svg{width:20px;height:20px}
 .pv{flex:none;font-size:13px;font-weight:800;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-left:auto}.popt.on .pv{margin-right:4px}
+.hinfo{position:relative}.hinfo.dot::after{content:"";position:absolute;top:-1px;right:-2px;width:9px;height:9px;border-radius:50%;background:#e5484d;border:2px solid #1a1d22}
+.hsec.news{background:light-dark(#f4f9ff,#14263f);border-radius:12px;padding:12px 14px 6px;margin:4px 0 8px;border-top:0}.hsec.news+.hsec{border-top:0}.nver{font-size:13px;font-weight:600;color:var(--mut);margin-left:8px}
+.coach.notice{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}.nbox{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 20px 16px;width:min(340px,calc(100vw - 40px));box-shadow:0 10px 40px rgba(0,0,0,.3)}.nbox h3{margin:0 0 8px;font-size:19px;font-weight:900}.nbox p{margin:0 0 14px;font-size:15px;line-height:1.7}
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -365,9 +368,9 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     </details>
 
     <details class="panel pgroup fold" id="editFold">
-      <summary class="gtitle">手動編輯題目</summary>
+      <summary class="gtitle">刪除題庫（手動編輯題目）</summary>
       <div class="pitem">
-      <p class="phelp" style="margin-top:0">一題一題新增、修改或刪除題目，也可以管理科目。</p>
+      <p class="phelp" style="margin-top:0">一題一題新增、修改或刪除題目。<br>要刪除整個科目（連同題目），連點兩下科目標籤。</p>
       <div class="row"><button class="btn pri" id="addQ">＋ 新增題目</button></div>
       <div class="panel" id="editor" hidden></div>
       <h4 class="fsub">科目</h4>
@@ -385,6 +388,7 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
 <div class="sheet" id="helpSheet" hidden role="dialog" aria-label="使用說明">
   <div class="grip"></div>
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="flex:1 1 auto;font-size:20px">使用說明</strong><button type="button" class="xbtn" id="helpClose" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="hsec news" id="newsSec"></div>
   <div class="hsec"><h3>第一次使用</h3><p>到「題庫」→「匯入題庫」→ 選擇題庫檔 → 按「更新題庫」；所有資料只存在此裝置，支援離線使用。</p></div>
   <div class="hsec"><h3>基本用法</h3><p>看題目、在心裡或紙上作答，點卡片翻面對答案。自己判斷對錯：答對按 ✓，答錯按 ✕。</p></div>
   <div class="hsec"><h3>複習頁</h3><ul>
@@ -409,8 +413,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const TYPES={qa:'問答',table:'表格',cycle:'循環圖',diagram:'組織圖'};
 const lab=q=>q.kind||TYPES[q.type];
 function migrate(b){
-  const fh=t=>{let x=0x811c9dc5;for(const c of String(t||'')){x^=c.codePointAt(0);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
-  let ch=false;for(const q of b.questions||[]){if(fh(q.title)==='1djl2ya'){q.title=q.title.replace('軍','爭');ch=true}if(fh(q.title)==='sv5scy'&&q.src&&/標題原寫/.test(q.src)){q.src=q.src.replace(/（.*$/,'');ch=true}}
+  let ch=false;
   return ch;
 }
 
@@ -805,7 +808,7 @@ function parseImp(){
     if(!qs.length)throw 0;return{subs,qs};
   }catch(e){$('#impMsg').textContent='格式看不懂，請確認貼上的是完整的題庫內容。';return null}
 }
-$('#update').addEventListener('click',()=>{const d=parseImp();if(d)migrate(bank);if(!d)return;
+$('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
   const key=q=>q.subject+'|'+(q.type==='qa'?'q|'+q.q:'t|'+q.title);let u=0,a=0;
   let dup=0;
@@ -957,16 +960,20 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
        <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
+/* 最新消息 */
+const NEWS={id:'2026-12-18',ver:'v1.1',date:'2026/12/18',bank:false,items:['設定新增「選擇語音」，可以試聽並選擇裝置上的中文語音']};
+const IS_PWA=!!document.getElementById('impFile');
+function newsDot(){const b=document.getElementById('helpBtn');if(b)b.classList.toggle('dot',ls.get('rc-news-seen')!==NEWS.id)}
+{const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}${NEWS.bank&&IS_PWA?'<li><b>題庫有新版本，有需要請自行至雲端硬碟下載匯入更新。</b></li>':''}</ul>`;
+ if(ls.get('rc-news-seen')==null&&!bank.questions.length){ls.set('rc-news-seen',NEWS.id);ls.set('rc-bank-seen',NEWS.id)}
+ newsDot();
+ window.__bankNotice=()=>{if(!IS_PWA||!NEWS.bank||ls.get('rc-bank-seen')===NEWS.id||!bank.questions.length||document.querySelector('.coach'))return false;
+   const ov=document.createElement('div');ov.className='coach notice';ov.innerHTML='<div class="nbox" role="dialog" aria-modal="true"><h3>題庫有新版本</h3><p>有需要請自行至雲端硬碟下載，再到「題庫」→「匯入題庫」按「更新題庫」。</p><div class="cbtns"><button class="btn pri" data-c>知道了</button></div></div>';
+   document.body.appendChild(ov);ov.querySelector('[data-c]').onclick=()=>{ls.set('rc-bank-seen',NEWS.id);ov.remove();if(window.__maybeCoach)setTimeout(window.__maybeCoach,300)};return true};}
  window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
- /* 題型標籤修正（暫時） */
- (()=>{try{const H=["9donc8","ty69bs","4kbl5l","1di1xvp","3tdxv9"],fh=t=>{let x=0x811c9dc5;for(const c of String(t||'')){x^=c.codePointAt(0);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
-   const key=q=>fh(q.subject+'|'+q.type+'|'+(q.q||q.title)),hit=bank.questions.filter(q=>q.kind!=='申論'&&H.includes(key(q)));
-   const Qs=bank.questions,mi=Qs.findIndex(q=>key(q)==='ty69bs');let li=-1;if(mi>=0)Qs.forEach((q,j)=>{if(q.subject===Qs[mi].subject)li=j});const mv=mi>=0&&mi!==li;
-   if(!hit.length&&!mv)return;if(!rangeMap)migrateRange();hit.forEach(q=>q.kind='申論');if(mv){const c=Qs.splice(mi,1)[0];Qs.splice(li,0,c)}
-   save('bank');renderFilters();if(cur)renderCard();stat()}catch(e){}})();
- setTimeout(window.__maybeCoach,900);
+ setTimeout(()=>{if(!(window.__bankNotice&&window.__bankNotice()))window.__maybeCoach()},900);
 /* 使用說明 */
-{const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
+{const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0;ls.set('rc-news-seen',NEWS.id);newsDot()},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
  $('#helpBtn').addEventListener('click',open);$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#helpSheet').hidden)close()});}
 /* 第一次使用：匯入導引 */
