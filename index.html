@@ -1122,7 +1122,7 @@ function renderAll(){renderFilters();renderBank();renderIO();renderQuiz();if(!cu
 const NEWS={id:'2026-12-18b',ver:'v1.2',date:'2026/12/18',bank:'2026/12/18',items:['新增「測驗」功能','複習卡可以左右滑動作答']};
 const IS_PWA=!!document.getElementById('impFile');
 function newsDot(){const b=document.getElementById('helpBtn');if(b)b.classList.toggle('dot',ls.get('rc-news-seen')!==NEWS.id)}
-{const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.bank&&IS_PWA?`<li><b>題庫有新版本（${NEWS.bank} 上傳），有需要請自行至雲端硬碟下載匯入更新。</b></li>`:''}${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+{const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.bank&&IS_PWA?`<li><b>題庫有新版本（${NEWS.bank} 上傳），請逕行至雲端硬碟下載。</b></li>`:''}${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
  if(ls.get('rc-news-seen')==null&&!bank.questions.length)ls.set('rc-news-seen',NEWS.id);
  newsDot();
 }
