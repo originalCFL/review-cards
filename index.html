@@ -567,7 +567,7 @@ function renderFilters(){
   const subs=[...bank.subjects,{id:'all',name:'全部混合'}];
   $('#fSub').innerHTML=subs.map(s=>`<button class="chip ${filt.sub===s.id?'on':''}" data-sub="${esc(s.id)}">${esc(s.name)}</button>`).join('');
   $('#ddSubT').textContent=!filt.sub?'選擇科目':(subs.find(s=>s.id===filt.sub)||{name:'全部混合'}).name;
-  $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>!filt.sub||filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type&&filt.type!=='all'&&!ks.includes(filt.type))filt.type=null;if(filt.sub&&ks.length<=1&&filt.type!=='all'){filt.type='all';ls.set('rc-ftype','all')}return [['all','全部題型'],...(ks.length>1?ks.map(k=>[k,k]):[])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
+  $('#fType').innerHTML=(()=>{const ks=[...new Set(bank.questions.filter(q=>!filt.sub||filt.sub==='all'||q.subject===filt.sub).map(lab))];if(filt.type&&filt.type!=='all'&&!ks.includes(filt.type))filt.type=null;if(filt.sub&&ks.length<=1&&!filt.type){filt.type='all';ls.set('rc-ftype','all')}return [['all','全部題型'],...ks.map(k=>[k,k])]})().map(([k,v])=>`<button class="chip ${filt.type===k?'on':''}" data-type="${esc(k)}">${esc(v)}</button>`).join('');
   $('#ddTypeT').textContent=!filt.type?'選擇題型':filt.type==='all'?'全部題型':filt.type;$('#ddSub').classList.toggle('ph',!filt.sub);$('#ddType').classList.toggle('ph',!filt.type);
 }
 function stat(){const ns=!filt.sub||!filt.type;$('#review').classList.toggle('nosel',ns&&bank.questions.length>0);if(ns){$('#stat').textContent='';$('#rangeBar').hidden=true;return}
@@ -902,10 +902,10 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
  function setup(){
   if(!bank.subjects.some(s=>s.id===Z.sub))Z.sub=(bank.subjects[0]||{}).id||null;
   if(!Z.sub)return `<div class="card qzc"><div class="empty-state">題庫還是空的，先到「題庫」匯入題庫。</div></div>`;
-  const ks=[...new Set(bank.questions.filter(q=>q.subject===Z.sub).map(lab))];if(Z.type!=='all'&&(!ks.includes(Z.type)||ks.length<=1))Z.type='all';
+  const ks=[...new Set(bank.questions.filter(q=>q.subject===Z.sub).map(lab))];if(Z.type!=='all'&&!ks.includes(Z.type))Z.type='all';
   const B=zb(),ids=new Set(B.map(q=>q.id)),sel=(Z.sel[selKey()]||[]).filter(id=>ids.has(id)),S=new Set(sel),n=Z.mode==='pick'?sel.length:B.length;
   let h=`<div class="panel qzset"><div class="qzl">科目</div><div class="chips">${bank.subjects.map(s=>`<button class="chip ${Z.sub===s.id?'on':''}" data-zsub="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`;
-  h+=`<div class="qzl">題型</div><div class="chips">${[['all','全部題型'],...(ks.length>1?ks.map(k=>[k,k]):[])].map(([k,v])=>`<button class="chip ${Z.type===k?'on':''}" data-ztype="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
+  h+=`<div class="qzl">題型</div><div class="chips">${[['all','全部題型'],...ks.map(k=>[k,k])].map(([k,v])=>`<button class="chip ${Z.type===k?'on':''}" data-ztype="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
   h+=`<div class="qzl">題目</div><div class="chips"><button class="chip ${Z.mode!=='pick'?'on':''}" data-zmode="all">全部（${B.length} 題）</button><button class="chip ${Z.mode==='pick'?'on':''}" data-zmode="pick">自己選題</button></div>`;
   if(Z.mode==='pick'){const gs=[];B.forEach(q=>{const o=numOf(q),dm=/【([易中難])】/.exec(q.src||''),gk=(o.k&&dm?o.k+' · ':o.k)+(dm?dm[1]:'');let e=gs[gs.length-1];if(!e||e.k!==gk)gs.push(e={k:gk,a:[]});e.a.push([q,o.n])});
    h+=`<div class="qzgrid">`+gs.map(g=>(g.k?`<div class="qzgk">${esc(g.k)}</div>`:'')+`<div class="qznums">${g.a.map(([q,n])=>`<button class="gn ${S.has(q.id)?'on':''}" data-zpick="${esc(q.id)}">${n}</button>`).join('')}</div>`).join('')+`</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-zall="1">全選</button><button class="btn sm" data-zall="0">清除</button></div>`}
