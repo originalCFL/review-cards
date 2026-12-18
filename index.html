@@ -185,7 +185,7 @@ body.listening #cnav{display:none}
 .pv{flex:none;font-size:13px;font-weight:800;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-left:auto}.popt.on .pv{margin-right:4px}
 .hinfo{position:relative}.hinfo.dot::after{content:"";position:absolute;top:-1px;right:-2px;width:9px;height:9px;border-radius:50%;background:#e5484d;border:2px solid #1a1d22}
 .hsec.news{background:light-dark(#f4f9ff,#14263f);border-radius:12px;padding:12px 14px 6px;margin:4px 0 8px;border-top:0}.hsec.news+.hsec{border-top:0}.nver{font-size:13px;font-weight:600;color:var(--mut);margin-left:8px}
-.coach.notice{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}.nbox{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 20px 16px;width:min(340px,calc(100vw - 40px));box-shadow:0 10px 40px rgba(0,0,0,.3)}.nbox h3{margin:0 0 8px;font-size:19px;font-weight:900}.nbox p{margin:0 0 14px;font-size:15px;line-height:1.7}
+
 .ptitle{font-size:24px;font-weight:900;margin:6px 2px 14px}
 .pgroup{padding:16px 18px 6px;margin:0 0 14px}
 .gtitle{font-size:18px;font-weight:900;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -1121,17 +1121,15 @@ function renderAll(){renderFilters();renderBank();renderIO();renderQuiz();if(!cu
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
 /* 最新消息 */
-const NEWS={id:'2026-12-18b',ver:'v1.2',date:'2026/12/18',bank:true,items:['新增「測驗」分頁：題目和作答欄在同一頁，對完答案自己判斷對錯，結束後可以只重測答錯的題目','複習卡可以左右滑動作答：往右滑是答對，往左滑是答錯','答案依編號分段對齊，閱讀更清楚']};
+const NEWS={id:'2026-12-18b',ver:'v1.2',date:'2026/12/18',bank:'2026/12/18',items:['新增「測驗」功能','複習卡可以左右滑動作答']};
 const IS_PWA=!!document.getElementById('impFile');
 function newsDot(){const b=document.getElementById('helpBtn');if(b)b.classList.toggle('dot',ls.get('rc-news-seen')!==NEWS.id)}
-{const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}${NEWS.bank&&IS_PWA?'<li><b>題庫有新版本，有需要請自行至雲端硬碟下載匯入更新。</b></li>':''}</ul>`;
- if(ls.get('rc-news-seen')==null&&!bank.questions.length){ls.set('rc-news-seen',NEWS.id);ls.set('rc-bank-seen',NEWS.id)}
+{const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.bank&&IS_PWA?`<li><b>題庫有新版本（${NEWS.bank} 上傳），有需要請自行至雲端硬碟下載匯入更新。</b></li>`:''}${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ if(ls.get('rc-news-seen')==null&&!bank.questions.length)ls.set('rc-news-seen',NEWS.id);
  newsDot();
- window.__bankNotice=()=>{if(!IS_PWA||!NEWS.bank||ls.get('rc-bank-seen')===NEWS.id||!bank.questions.length||document.querySelector('.coach'))return false;
-   const ov=document.createElement('div');ov.className='coach notice';ov.innerHTML='<div class="nbox" role="dialog" aria-modal="true"><h3>題庫有新版本</h3><p>有需要請自行至雲端硬碟下載，再到「題庫」→「匯入題庫」按「更新題庫」。</p><div class="cbtns"><button class="btn pri" data-c>知道了</button></div></div>';
-   document.body.appendChild(ov);ov.querySelector('[data-c]').onclick=()=>{ls.set('rc-bank-seen',NEWS.id);ov.remove();if(window.__maybeCoach)setTimeout(window.__maybeCoach,300)};return true};}
+}
  window.__maybeCoach=()=>{try{if(document.querySelector('.coach'))return;if(!bank.questions.length){if(ls.get('rc-tip-import')!==true&&$('#review').classList.contains('on'))importCoach();return}if(ls.get('rc-tip-listen')!==true&&!L.on&&TTS&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&qaSet().size)coach();else tryRangeCoach()}catch(e){}};
- setTimeout(()=>{if(!(window.__bankNotice&&window.__bankNotice()))window.__maybeCoach()},900);
+ setTimeout(()=>window.__maybeCoach(),900);
 /* 使用說明 */
 {const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0;ls.set('rc-news-seen',NEWS.id);newsDot()},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
  $('#helpBtn').addEventListener('click',open);$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
