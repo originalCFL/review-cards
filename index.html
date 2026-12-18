@@ -961,7 +961,7 @@ function renderAll(){renderFilters();renderBank();renderIO();if(!cur)next();else
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
 /* 最新消息 */
-const NEWS={id:'2026-12-18',ver:'v1.1',date:'2026/12/18',bank:false,items:['設定新增「選擇語音」，可以試聽並選擇裝置上的中文語音']};
+const NEWS={id:'2026-12-18',ver:'v1.1',date:'2026/12/18',bank:false,items:['設定新增「選擇語音」，可以試聽並選擇裝置上目前可使用的中文語音']};
 const IS_PWA=!!document.getElementById('impFile');
 function newsDot(){const b=document.getElementById('helpBtn');if(b)b.classList.toggle('dot',ls.get('rc-news-seen')!==NEWS.id)}
 {const sec=document.getElementById('newsSec');if(sec)sec.innerHTML=`<h3>更新資訊<span class="nver">${NEWS.ver}　${NEWS.date}</span></h3><ul>${NEWS.items.map(t=>`<li>${esc(t)}</li>`).join('')}${NEWS.bank&&IS_PWA?'<li><b>題庫有新版本，有需要請自行至雲端硬碟下載匯入更新。</b></li>':''}</ul>`;
