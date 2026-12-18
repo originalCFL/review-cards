@@ -196,7 +196,7 @@ body.listening #cnav{display:none}
 .phelp{font-size:14px;line-height:1.55;color:var(--mut);margin:6px 0 0}.check.plabel+.phelp{margin-left:32px}
 .pwarn{font-weight:700}.pwarn:empty{display:none}
 #pref select{font-size:16px}
-.coach{position:fixed;inset:0;z-index:50}
+.coach{position:fixed;inset:0;z-index:50}.carw{position:fixed;width:38px;height:38px;margin-left:-19px;color:#f3c64a;pointer-events:none;transform:translateY(-100%);filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}.carw.up{transform:none}.carw.up svg{rotate:180deg}.carw svg{width:100%;height:100%;display:block}@media(prefers-reduced-motion:no-preference){.carw svg{animation:cbob 1s ease-in-out infinite}@keyframes cbob{50%{transform:translateY(6px)}}}
 .chole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.62);transition:all .25s ease;pointer-events:none}
 .cbub{position:fixed;background:var(--card);color:var(--ink);border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
 .cbub h3{margin:0 0 6px;font-size:18px;font-weight:900}.cbub p{margin:6px 0 0;font-size:15px;line-height:1.6}
@@ -431,7 +431,8 @@ details{margin-top:14px;color:var(--mut);font-size:14px}pre{overflow-x:auto;back
     <li><b>電腦快速鍵</b>：Enter 對答案、↑ 答對、↓ 答錯、← → 換題。</li></ul></div>
   <div class="hsec"><h3>小提醒</h3><ul>
     <li>題庫和作答紀錄只存在這支手機裡。換手機或清除瀏覽器資料前，記得先匯出備份。</li>
-    <li>建議把網頁加到主畫面當 App 使用。Android 用 Chrome 開啟時，按右上角的「安裝 App」。</li></ul></div>
+    <li>建議把網頁加到主畫面當 App 使用。Android 用 Chrome 開啟時，按右上角的「安裝 App」。</li></ul>
+    <button type="button" class="btn sm" id="tipReset" style="margin-top:10px">重新顯示導引</button></div>
 </div>
 <script>
 {
@@ -956,10 +957,10 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
    for(const p of P){p.vy+=.09;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;c.save();c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.c;if(p.s){c.fillRect(-1.5,-p.h,3,p.h*2.2)}else c.fillRect(-p.w/2,-p.h/2,p.w,p.h*.6);c.restore()}
    if(t<6)requestAnimationFrame(frame);else{removeEventListener('resize',fit);cv.remove()}}
   requestAnimationFrame(frame)}
- function qCoach(){if(document.querySelector('.coach'))return;const R=Z.run,k=!R?'rc-tip-quiz':(!R.done?'rc-tip-quiz2':null);if(!k||ls.get(k)===true)return;const el=!R?$('.qzset'):$('.qzfix');if(!el||!$('#quiz').classList.contains('on'))return;
+ function qCoach(){if(document.querySelector('.coach'))return;const R=Z.run,k=!R?'rc-tip-quiz':(!R.done?'rc-tip-quiz2':null);if(!k||ls.get(k)===true)return;const el=!R?$('#qzStart'):$('.qzfix');if(!el||!$('#quiz').classList.contains('on'))return;if(!R)el.scrollIntoView({block:'end'});
   const html=!R?'<h3>新功能：測驗</h3><p>選科目、題型，可以全部出題或自己選題，再按「開始測驗」。測驗結果不會影響複習進度。</p>':'<h3>作答方式</h3><p>在輸入框寫答案（也可以留空），按「對答案」看標準答案，再按「我答對了」或「我答錯了」，會自動到下一題。點錯可以按 ← 回去改。</p>';
   const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');
-  const place=()=>{const r=el.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:Math.max(4,r.top-pad)+'px',width:r.width+pad*2+'px',height:Math.min(r.height+pad*2,innerHeight-8)+'px'});const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';if(below){bub.style.top=Math.min(innerHeight-200,r.bottom+18)+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+  const place=()=>{const r=el.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:Math.max(4,r.top-pad)+'px',width:r.width+pad*2+'px',height:Math.min(r.height+pad*2,innerHeight-8)+'px'});const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';if(below){bub.style.top=r.bottom+54+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+54+'px';bub.style.top=''}cArrow(ov,r,below)};
   bub.innerHTML=html+'<div class="cbtns"><button class="btn pri" data-c>好</button></div>';place();addEventListener('resize',place);bub.querySelector('[data-c]').onclick=()=>{ls.set(k,true);removeEventListener('resize',place);ov.remove()}}
  window.renderQuiz=function(){const el=$('#quizBox');if(!el)return;if(Z.run&&!Z.run.fans)Z.run.fans={};el.innerHTML=!Z.run?setup():Z.run.done?result():qview();setTimeout(qCoach,250);if(Z.run&&Z.run.done&&!Z.run.logged){Z.run.logged=1;const q0=zq(Z.run.ids[0]);if(q0&&!Z.run.retry){const dt=new Date();Z.last=Z.last||{};Z.last[q0.subject]={ok:Z.run.ids.filter(i=>Z.run.res[i]==='ok').length,n:Z.run.ids.length,d:`${dt.getMonth()+1}/${dt.getDate()}`}}}if(Z.run&&Z.run.done&&$('#qzEgg')&&!Z.run.egg){Z.run.egg=1;setTimeout(party,150)}if(Z.run&&!Z.run.done){wireFig();const tx=$('#qzIn');if(tx&&!touch()&&!Z.run.chk[Z.run.ids[Z.run.i]]){tx.focus();tx.setSelectionRange(tx.value.length,tx.value.length)}}zs()};
  const go=i=>{if(Z.run)Z.run.i=i;renderQuiz();scrollTo(0,0)};
@@ -1086,11 +1087,13 @@ function renderAll(){renderFilters();renderBank();renderIO();renderQuiz();if(!cu
  for(const sel of ['#fSub','#fType','#jump','nav'])$(sel).addEventListener('click',()=>{if(L.on)stopListen()},true);
 
  /* 第一次使用：聽讀功能導引 */
+ function cArrow(ov,r,below){let a=ov.querySelector('.carw');if(!a){a=document.createElement('div');a.className='carw';a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5 12l7 7 7-7"/></svg>';ov.appendChild(a)}a.classList.toggle('up',below);a.style.left=(r.left+r.width/2)+'px';a.style.top=(below?r.bottom+10:r.top-10)+'px'}
+ window.cArrow=cArrow;
  function coach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
    const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
    const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
      const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
-     if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+     if(below){bub.style.top=r.bottom+54+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+54+'px';bub.style.top=''}cArrow(ov,r,below)};
    const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
    const end=()=>{ls.set('rc-tip-listen',true);removeEventListener('resize',place);ov.remove();stopListen();setTimeout(tryRangeCoach,500)};
    addEventListener('resize',place);
@@ -1108,16 +1111,11 @@ function renderAll(){renderFilters();renderBank();renderIO();renderQuiz();if(!cu
    const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
    const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
      const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
-     if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+     if(below){bub.style.top=r.bottom+54+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+54+'px';bub.style.top=''}cArrow(ov,r,below)};
    const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
-   const end=()=>{ls.set('rc-tip-range',true);removeEventListener('resize',place);ov.remove();closeSheets()};
+   const end=()=>{ls.set('rc-tip-range',true);removeEventListener('resize',place);ov.remove()};
    addEventListener('resize',place);
-   step($('#card .cnum'),'<h3>只練某幾題：練習範圍</h3><p>點題號可以跳到任何一題，也可以設定「練習範圍」，只在指定的題目裡反覆練習。</p>','下一步',()=>{
-     openJump();$('#jump').scrollTop=0;setTimeout(()=>step($('#jump .rbox'),`<h3>設定練習範圍</h3><ul class="clist">
-       <li><span>①</span>按「點題號選範圍」</li>
-       <li><span>②</span>點下方題號加入或移除，選好按「完成選取」</li>
-       <li><span>③</span>不想用了就按「取消範圍」</li></ul>
-       <p>每個科目的範圍分開記。設定後，題目卡上方會顯示目前的範圍。</p>`,'好',end),350)});
+   step($('#card .cnum'),'<h3>只練某幾題：練習範圍</h3><p>點<b>題號按鈕</b>可以跳到任何一題，也可以設定「練習範圍」，只在指定的題目裡反覆練習。</p>','知道了',end);
  }
  function tryRangeCoach(){try{if(ls.get('rc-tip-range')!==true&&!(rangeMap&&Object.keys(rangeMap).length)&&!Object.keys(ls.get('rc-range')||{}).length&&!L.on&&$('#review').classList.contains('on')&&$('#sheetBg').hidden&&!document.querySelector('.coach')&&$('#card .cnum'))rangeCoach()}catch(e){}}
 /* 最新消息 */
@@ -1132,14 +1130,14 @@ function newsDot(){const b=document.getElementById('helpBtn');if(b)b.classList.t
  setTimeout(()=>window.__maybeCoach(),900);
 /* 使用說明 */
 {const open=()=>{$('#helpSheet').hidden=false;$('#helpBg').hidden=false;$('#helpSheet').scrollTop=0;ls.set('rc-news-seen',NEWS.id);newsDot()},close=()=>{$('#helpSheet').hidden=true;$('#helpBg').hidden=true};
- $('#helpBtn').addEventListener('click',open);$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
+ $('#helpBtn').addEventListener('click',open);$('#tipReset').addEventListener('click',()=>{['rc-tip-listen','rc-tip-range','rc-tip-quiz','rc-tip-quiz2'].forEach(k=>ls.set(k,false));close();document.querySelector('nav [data-v="review"]').click();setTimeout(()=>window.__maybeCoach&&window.__maybeCoach(),400)});$('#helpClose').addEventListener('click',close);$('#helpBg').addEventListener('click',close);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#helpSheet').hidden)close()});}
 /* 第一次使用：匯入導引 */
 function importCoach(){const ov=document.createElement('div');ov.className='coach';ov.innerHTML='<div class="chole"></div><div class="cbub" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);
   const hole=ov.querySelector('.chole'),bub=ov.querySelector('.cbub');let target=null;
   const place=()=>{if(!target)return;const r=target.getBoundingClientRect(),pad=8;Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
     const below=r.top<innerHeight/2,bw=Math.min(360,innerWidth-24);bub.style.width=bw+'px';bub.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
-    if(below){bub.style.top=r.bottom+18+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+18+'px';bub.style.top=''}};
+    if(below){bub.style.top=r.bottom+54+'px';bub.style.bottom=''}else{bub.style.bottom=innerHeight-r.top+54+'px';bub.style.top=''}cArrow(ov,r,below)};
   const step=(el,html,btn,fn)=>{target=el;bub.innerHTML=html+`<div class="cbtns"><button class="btn pri" data-c>${btn}</button></div>`;place();bub.querySelector('[data-c]').onclick=fn};
   const end=()=>{ls.set('rc-tip-import',true);removeEventListener('resize',place);ov.remove()};
   addEventListener('resize',place);
