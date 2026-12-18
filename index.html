@@ -801,15 +801,16 @@ $('#copyGuide').addEventListener('click',async e=>{const t=$('#aiGuide').textCon
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#exp').value);e.target.textContent='已複製'}catch(err){$('#exp').select();e.target.textContent='請長按選取後複製'}setTimeout(()=>e.target.textContent='複製',2000)});
 $('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;$('#impMsg').textContent=`已讀入「${f.name}」，請按「更新題庫」。`};r.readAsText(f);e.target.value=''});
 $('#dl').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({subjects:bank.subjects,questions:bank.questions,progress:prog})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='複習卡備份-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(err){$('#impMsg').textContent='無法下載，請改用「複製」。'}});
+function findSub(s){if(s.tag)return bank.subjects.find(x=>x.tag===s.tag&&x.id===s.id)||bank.subjects.find(x=>!x.tag&&x.id===s.id&&x.name===s.name)||null;return bank.subjects.find(x=>!x.tag&&x.name===s.name)||null}
 function parseImp(){
   try{let raw=$('#imp').value.trim();const i0=raw.indexOf('{'),i1=raw.lastIndexOf('}');if(i0>0||(i1>=0&&i1<raw.length-1))raw=raw.slice(i0,i1+1);const d=JSON.parse(raw);
-    const subs=(d.subjects||[]).filter(s=>s&&s.name).map(s=>({id:String(s.id||uid()),name:String(s.name)}));
+    const subs=(d.subjects||[]).filter(s=>s&&s.name).map(s=>({id:String(s.id||uid()),name:String(s.name),...(s.tag?{tag:String(s.tag)}:{})}));
     const qs=(d.questions||[]).filter(q=>q&&TYPES[q.type]).map(q=>({...q,id:uid(),subject:String(q.subject||'')}));
     if(!qs.length)throw 0;return{subs,qs};
   }catch(e){$('#impMsg').textContent='格式看不懂，請確認貼上的是完整的題庫內容。';return null}
 }
 $('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
-  const sm={};for(const s of d.subs){let ex=bank.subjects.find(x=>x.name===s.name);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}sm[s.id]=ex.id}
+  const sm={};for(const s of d.subs){let ex=findSub(s);if(!ex){ex={id:bank.subjects.some(x=>x.id===s.id)?uid():s.id,name:s.name};bank.subjects.push(ex)}if(s.tag)ex.tag=s.tag;sm[s.id]=ex.id}
   const key=q=>q.subject+'|'+(q.type==='qa'?'q|'+q.q:'t|'+q.title);let u=0,a=0;
   let dup=0;
   for(const q of d.qs){q.subject=sm[q.subject]||q.subject;const i=bank.questions.findIndex(x=>key(x)===key(q));if(i>=0){q.id=bank.questions[i].id;if(bank.questions[i].type!==q.type)delete prog[q.id];bank.questions[i]=q;u++;
@@ -818,7 +819,7 @@ $('#update').addEventListener('click',()=>{const d=parseImp();if(!d)return;
   if(cur){const nq=bank.questions.find(x=>x.id===cur.q.id);cur=nq?build(nq):null}
   save('bank');$('#impMsg').textContent=`已更新 ${u} 題、新增 ${a} 題${dup?`，合併重複題目 ${dup} 題`:''}，進度都保留。`;$('#imp').value='';renderAll()});
 $('#merge').addEventListener('click',()=>{const d=parseImp();if(!d)return;
-  for(const s of d.subs){const ex=bank.subjects.find(x=>x.name===s.name);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
+  for(const s of d.subs){const ex=findSub(s);if(ex)d.qs.forEach(q=>{if(q.subject===s.id)q.subject=ex.id});else if(bank.subjects.some(x=>x.id===s.id)){const nid=uid();d.qs.forEach(q=>{if(q.subject===s.id)q.subject=nid});bank.subjects.push({id:nid,name:s.name})}else bank.subjects.push(s)}
   bank.questions.push(...d.qs);save('bank');$('#impMsg').textContent=`已加入 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
 $('#replace').addEventListener('click',e=>{const d=parseImp();if(!d)return;if(!arm('rep',e.target,'再點一次：清掉現有題庫和進度'))return;armed=null;e.target.textContent='取代全部';
   bank={subjects:d.subs,questions:d.qs};prog={};cur=null;filt.sub='all';save('both');$('#impMsg').textContent=`已取代為 ${d.qs.length} 題。`;$('#imp').value='';renderAll()});
